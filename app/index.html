@@ -436,30 +436,43 @@
     .v-actions .btn.gold { flex-basis: 100%; }
     .v-actions .btn.gold.unavailable { pointer-events: none; background: transparent; border-color: var(--glass-border); color: var(--text-muted); box-shadow: none; }
 
-    /* ---------- See it on your wall: the painting at true scale beside a sofa or a person ---------- */
-    .wallview { position: fixed; inset: 0; z-index: 35; background: var(--bg-primary); display: flex; flex-direction: column; animation: view-in 0.4s var(--ease); }
-    .wv-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--space-10); padding: calc(var(--top) + 10px) max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px)); }
-    .wv-ref { display: flex; gap: var(--space-8); }
-    .wv-ref .chip { min-height: 34px; padding: 0 var(--space-16); }
-    .wv-scene { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--wall); }
-    .wv-floor { position: absolute; left: 0; right: 0; bottom: 0; background: var(--floor); border-top: 1px solid var(--glass-border); }
-    .wv-art { position: absolute; display: flex; }
-    .wv-art img { display: block; width: 100%; height: 100%; object-fit: cover; box-shadow: var(--shadow-hung); }
-    .wv-art > span { flex: none; }
-    .wv-ref-shape { position: absolute; color: var(--figure); filter: drop-shadow(0 5px 6px rgba(30, 24, 18, 0.28)); }
-    .wv-ref-shape svg { display: block; width: 100%; height: 100%; fill: currentColor; }
-    .wv-dim { position: absolute; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.15em; color: var(--text-main); white-space: nowrap; }
-    .wv-dim::before { content: ''; position: absolute; background: var(--text-muted); }
-    .wv-dim span { position: relative; background: var(--dim-bg); padding: 1px 6px; border-radius: var(--radius-4); }
-    .wv-dim.w::before { left: 0; right: 0; top: 50%; height: 1px; box-shadow: -0.5px 0 0 0 var(--text-muted); }
-    .wv-dim.w { border-left: 1px solid var(--text-muted); border-right: 1px solid var(--text-muted); height: 9px; }
+    /* ---------- See it on your wall: the painting at true scale in a real-feeling room ---------- */
+    .wallview { position: fixed; inset: 0; z-index: 35; background: #2a2622; overflow: hidden; animation: view-in 0.4s var(--ease); }
+    .wv-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: var(--space-10); padding: calc(var(--top) + 10px) max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px)); }
+    .wv-ref { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius-30); background: rgba(255, 255, 255, 0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 2px 10px rgba(40, 30, 20, 0.12); }
+    .wv-ref .chip { min-height: 32px; padding: 0 var(--space-14); border: 0; background: transparent; color: #3a352e; }
+    .wv-ref .chip[aria-pressed="true"] { background: #1f1c18; color: #f7f3ea; }
+    .wallview .v-btn { background: rgba(255, 255, 255, 0.6); color: #1f1c18; border-color: rgba(255, 255, 255, 0.5); }
+    .wv-scene { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; }
+    #wvStage, #wvStage > * { position: absolute; }
+    #wvStage { inset: 0; }
+    .wv-wall, .wv-floor { left: 0; right: 0; }
+    .wv-floor svg { display: block; width: 100%; height: 100%; }
+    .wv-art { display: flex; z-index: 1; }
+    .wv-art span { flex: none; position: relative; }
+    .wv-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .wv-art span::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); pointer-events: none; }
+    .wv-prop svg { display: block; width: 100%; height: 100%; }
+    .wv-dim { display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.15em; color: #3a352e; white-space: nowrap; opacity: 0.85; }
+    .wv-dim::before { content: ''; position: absolute; background: rgba(58, 53, 46, 0.55); }
+    .wv-dim span { position: relative; background: rgba(255, 255, 255, 0.75); padding: 1px 6px; border-radius: var(--radius-4); }
+    .wv-dim.w { border-left: 1px solid rgba(58, 53, 46, 0.55); border-right: 1px solid rgba(58, 53, 46, 0.55); height: 9px; }
+    .wv-dim.w::before { left: 0; right: 0; top: 50%; height: 1px; }
+    .wv-dim.h { border-top: 1px solid rgba(58, 53, 46, 0.55); border-bottom: 1px solid rgba(58, 53, 46, 0.55); width: 9px; }
     .wv-dim.h::before { top: 0; bottom: 0; left: 50%; width: 1px; }
-    .wv-dim.h { border-top: 1px solid var(--text-muted); border-bottom: 1px solid var(--text-muted); width: 9px; }
     .wv-dim.h span { transform: rotate(-90deg); }
-    .wv-ref-label { position: absolute; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; transform: translateX(-50%); }
-    .wv-info { background: var(--bg-surface); border-top: 1px solid var(--glass-border); padding: var(--space-18) max(20px, env(safe-area-inset-right, 0px)) calc(var(--bottom) + var(--space-16)) max(20px, env(safe-area-inset-left, 0px)); display: grid; gap: var(--space-8); }
-    .wv-info .v-title { font-size: 26px; }
-    .wv-nav { display: flex; justify-content: space-between; gap: var(--space-10); margin-top: var(--space-6); }
+    .wv-placard { background: #fbfaf7; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); padding: 3px 4px; overflow: hidden; font-family: var(--font-serif); color: #2a2622; line-height: 1.15; }
+    .wv-room { position: absolute; display: block; max-width: none; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+    .wv-light { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; }
+    .wv-info { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-12); padding: 56px max(18px, env(safe-area-inset-right, 0px)) calc(var(--bottom) + var(--space-18)) max(18px, env(safe-area-inset-left, 0px)); background: linear-gradient(to bottom, transparent, rgba(22, 18, 14, 0.62)); color: #f7f3ea; pointer-events: none; }
+    .wv-info > * { pointer-events: auto; }
+    .wv-cap { min-width: 0; }
+    .wv-cap .v-title { font-size: 26px; color: #fff; margin: 0; line-height: 1.1; }
+    .wv-cap .v-year { color: #e7c98a; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.15em; margin-left: 8px; }
+    .wv-cap p { margin: 6px 0 0; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(247, 243, 234, 0.85); }
+    .wv-nav { display: flex; gap: var(--space-8); flex: none; }
+    .wv-nav .v-btn { width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 16px; }
+    @media (min-width: 720px) { .wv-cap .v-title { font-size: 34px; } .wv-info { padding-left: 36px; padding-right: 36px; } }
 
     /* Drop alerts */
     .alerts { display: grid; gap: var(--space-8); justify-items: center; margin: 0 auto var(--space-22); max-width: 440px; }
@@ -479,8 +492,6 @@
     @media (min-width: 720px) {
       .rotunda { height: 450px; --rotunda-radius: 340px; }
       .v-actions { flex-direction: column; }
-      .wallview { flex-direction: row; }
-      .wv-info { width: 340px; flex: none; border-top: 0; border-left: 1px solid var(--glass-border); align-content: center; padding: var(--space-40) var(--space-32); }
       .cylinder { --card-w: 230px; height: 330px; }
       .rot-tag { font-size: 9.5px; letter-spacing: 0.15em; padding: 8px 12px; }
       .disc { grid-template-columns: repeat(3, 1fr); }
@@ -930,21 +941,21 @@
   </section>
 
   <section class="wallview" id="wallview" aria-modal="true" role="dialog" aria-label="See it on your wall" hidden>
-    <div class="wv-scene" id="wvScene">
-      <div class="wv-bar">
-        <button class="v-btn close" id="wvClose" aria-label="Back to the painting">×</button>
-        <div class="wv-ref" role="group" aria-label="Size reference">
-          <button class="chip" data-ref="sofa" aria-pressed="true">Sofa</button>
-          <button class="chip" data-ref="person" aria-pressed="false">Person</button>
-        </div>
+    <div class="wv-scene" id="wvScene"><div id="wvStage"></div></div>
+    <div class="wv-bar">
+      <button class="v-btn close" id="wvClose" aria-label="Back to the painting">×</button>
+      <div class="wv-ref" role="group" aria-label="Room">
+        <button class="chip" data-ref="living" aria-pressed="true">Living</button>
+        <button class="chip" data-ref="living2" aria-pressed="false">Lounge</button>
+        <button class="chip" data-ref="gallery" aria-pressed="false">Gallery</button>
       </div>
-      <div id="wvStage"></div>
     </div>
     <div class="wv-info">
-      <span class="era-label">On your wall // To scale</span>
-      <div class="v-head"><h2 class="v-title" id="wvTitle"></h2><span class="v-year" id="wvYear"></span></div>
-      <p class="micro" id="wvNote" style="letter-spacing: 0.12em;"></p>
-      <div class="wv-nav"><button class="v-btn" id="wvPrev">← Prev</button><button class="v-btn" id="wvNext">Next →</button></div>
+      <div class="wv-cap">
+        <h2 class="v-title"><span id="wvTitle"></span><span class="v-year" id="wvYear"></span></h2>
+        <p id="wvNote"></p>
+      </div>
+      <div class="wv-nav"><button class="v-btn" id="wvPrev" aria-label="Previous painting">←</button><button class="v-btn" id="wvNext" aria-label="Next painting">→</button></div>
     </div>
   </section>
 

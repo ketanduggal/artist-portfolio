@@ -1,6 +1,6 @@
 // Offline support for the paintings app.
 // Bump VERSION whenever index.html, app.js, paintings.json or any image changes.
-const VERSION = 'v42';
+const VERSION = 'v44';
 const SHELL = `shell-${VERSION}`;
 const IMAGES = `images-${VERSION}`;
 const FONTS = 'fonts';
@@ -64,7 +64,10 @@ self.addEventListener('fetch', event => {
     event.respondWith(cacheFirst(req, IMAGES));
   } else if (req.mode === 'navigate') {
     // Fresh page when online, cached page when not.
-    event.respondWith(fetch(req).catch(() => caches.match('index.html')));
+    // After the move to the new domain, the old address redirects away: keep showing this app (with its
+    // "app has moved" banner) instead, so people can tap through to install the new one.
+    event.respondWith(fetch(req).then(res => res.type === 'opaqueredirect'
+      ? caches.match('index.html').then(hit => hit || res) : res).catch(() => caches.match('index.html')));
   } else if (/\/(app|config)\.js$|paintings\.json$/.test(url.pathname)) {
     // Code and settings: fresh when online, so an update shows on the very next open.
     event.respondWith(fetch(req).then(res => {

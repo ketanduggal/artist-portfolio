@@ -2118,6 +2118,26 @@
       .vp-stamp path { stroke-dashoffset: 0; }
       .vp-bits, .vp-timer { display: none; }
     }
+      /* ---------- See it on your wall: the painting at true size in a real room photo ---------- */
+    .kdw { position: fixed; inset: 0; z-index: 5000; background: #2a2622; overflow: hidden; display: none; }
+    .kdw.open { display: block; animation: kdwIn 0.35s ease; }
+    @keyframes kdwIn { from { opacity: 0; } to { opacity: 1; } }
+    .kdw-stage { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; }
+    .kdw-stage > * { position: absolute; }
+    .kdw-room { display: block; max-width: none; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+    .kdw-art img { display: block; width: 100%; height: 100%; }
+    .kdw-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 12px; }
+    .kdw-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #1f1c18; font-size: 18px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .kdw-rooms { display: flex; gap: 4px; padding: 4px; border-radius: 30px; background: rgba(255, 255, 255, 0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 2px 10px rgba(40, 30, 20, 0.12); }
+    .kdw-rooms button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 30px; background: transparent; color: #3a352e; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.15em; text-transform: uppercase; cursor: pointer; }
+    .kdw-rooms button[aria-pressed="true"] { background: #1f1c18; color: #f7f3ea; font-weight: 600; }
+    .kdw-info { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 60px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); background: linear-gradient(to bottom, transparent, rgba(22, 18, 14, 0.62)); color: #f7f3ea; pointer-events: none; }
+    .kdw-info > * { pointer-events: auto; }
+    .kdw-title { font-family: var(--font-heading); font-size: 28px; line-height: 1.1; color: #fff; margin: 0; font-weight: 400; }
+    .kdw-year { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.15em; color: #e7c98a; margin-left: 8px; }
+    .kdw-note { margin: 6px 0 0; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(247, 243, 234, 0.85); }
+    .kdw-nav { display: flex; gap: 8px; flex: none; }
+    @media (min-width: 720px) { .kdw-title { font-size: 36px; } .kdw-info { padding-left: 40px; padding-right: 40px; } }
   </style>
 </head>
 <body class="light-theme">
@@ -3183,10 +3203,33 @@
           </p>
         </div>
 
-        <a href="#contact" class="btn-luxury gold" id="modalInquireBtn" style="text-align: center;">Inquire Acquisition</a>
+        <div style="display: grid; gap: 10px;">
+          <button type="button" class="btn-luxury" id="modalWallBtn" style="text-align: center;">See it on your wall</button>
+          <a href="#contact" class="btn-luxury gold" id="modalInquireBtn" style="text-align: center;">Inquire Acquisition</a>
+        </div>
       </div>
     </div>
   </div>
+
+  <!-- SEE IT ON YOUR WALL: real room photos, painting at true size -->
+  <section class="kdw" id="kdWall" role="dialog" aria-modal="true" aria-label="See it on your wall">
+    <div class="kdw-stage" id="kdwStage"></div>
+    <div class="kdw-bar">
+      <button class="kdw-btn" id="kdwClose" aria-label="Back to the painting">&times;</button>
+      <div class="kdw-rooms" role="group" aria-label="Room">
+        <button data-kdw-room="living" aria-pressed="true">Living</button>
+        <button data-kdw-room="living2" aria-pressed="false">Lounge</button>
+        <button data-kdw-room="gallery" aria-pressed="false">Gallery</button>
+      </div>
+    </div>
+    <div class="kdw-info">
+      <div>
+        <h3 class="kdw-title"><span id="kdwTitle"></span><span class="kdw-year" id="kdwYear"></span></h3>
+        <p class="kdw-note" id="kdwNote"></p>
+      </div>
+      <div class="kdw-nav"><button class="kdw-btn" id="kdwPrev" aria-label="Previous painting">&larr;</button><button class="kdw-btn" id="kdwNext" aria-label="Next painting">&rarr;</button></div>
+    </div>
+  </section>
 
   <!-- Interactive Logic -->
   <script>
@@ -3847,6 +3890,121 @@
       if (e.key === 'ArrowLeft') prevBtn.click();
       if (e.key === 'ArrowRight') nextBtn.click();
     });
+
+    // ---------- See it on your wall: real room photos, measured at the wall (pixels per cm) ----------
+    const KDW_ROOMS = {
+      living: { img: 'rooms/room-living.jpg', w: 1800, h: 1770, pxPerCm: 5.062, sofaTop: 1034, left: 200, right: 1617, floor: 1563, tone: 'brightness(0.97) saturate(0.96)' },
+      living2: { img: 'rooms/room-living2.jpg', w: 1800, h: 1770, pxPerCm: 5.625, sofaTop: 991, left: 232, right: 1574, floor: 1530, tone: 'brightness(0.95) saturate(0.95)' },
+      gallery: { img: 'rooms/room-gallery.jpg', w: 1800, h: 1538, pxPerCm: 2.85, centreX: 847, centreY: 984, left: 360, right: 1300, floor: 1480,
+        people: { img: 'rooms/room-gallery-people.webp', x: 540, y: 896, w: 652, h: 308 }, tone: 'brightness(0.99) saturate(0.97)' }
+    };
+    const kdw = document.getElementById('kdWall');
+    let kdwIndex = 0, kdwRoom = (() => { try { return localStorage.getItem('kdwRoom') || 'living'; } catch (e) { return 'living'; } })();
+    if (!KDW_ROOMS[kdwRoom]) kdwRoom = 'living';
+
+    // Real size in cm. Stated sizes don't always list width first, so the orientation word
+    // (or the photo's own shape) decides which side is the long one. Triptychs: 3 panels, 6 cm apart.
+    function kdwSize(art, img) {
+      const [a, b] = (art.dimensions.match(/\d+(\.\d+)?/g) || ['60', '60']).map(Number);
+      const long = Math.max(a, b), short = Math.min(a, b), label = art.dimensions.toLowerCase();
+      if (/three panels|each/.test(label)) return { w: a * 3 + 12, h: b, n: 3, pw: a, ph: b };
+      if (label.includes('square')) return { w: long, h: long };
+      const tall = label.includes('portrait') || (!/landscape|panorama/.test(label) && img.naturalHeight > img.naturalWidth);
+      return tall ? { w: short, h: long } : { w: long, h: short };
+    }
+
+    function openWall() {
+      kdwIndex = currentArtIndex;
+      kdw.classList.add('open');
+      Object.values(KDW_ROOMS).forEach(r => { new Image().src = r.img; });
+      renderWall();
+    }
+    function closeWall() {
+      kdw.classList.remove('open');
+      if (kdwIndex !== currentArtIndex) openViewingRoom(kdwIndex);
+    }
+    function stepWall(step) {
+      kdwIndex = (kdwIndex + step + artworks.length) % artworks.length;
+      renderWall();
+    }
+
+    function renderWall() {
+      const index = kdwIndex, art = artworks[index], room = KDW_ROOMS[kdwRoom];
+      document.querySelectorAll('[data-kdw-room]').forEach(b => b.setAttribute('aria-pressed', b.dataset.kdwRoom === kdwRoom));
+      document.getElementById('kdwTitle').textContent = art.title;
+      document.getElementById('kdwYear').textContent = art.year;
+      const img = new Image();
+      img.onload = () => { if (kdwIndex === index && kdw.classList.contains('open')) placeWall(art, img, room); };
+      img.src = encodeURI('large/' + art.image);
+    }
+
+    function placeWall(art, img, room) {
+      const size = kdwSize(art, img);
+      document.getElementById('kdwNote').textContent = (size.n ? `3 panels, ${size.pw} × ${size.ph} cm each` : `${size.w} × ${size.h} cm`) + ' · shown at real size';
+
+      // Where it hangs, in photo pixels: about 22 cm above the sofa back, or at eye level in the gallery.
+      const k = room.pxPerCm, pw = size.w * k, ph = size.h * k;
+      let ax, ay;
+      if (room.sofaTop) { ax = (room.left + room.right) / 2 - pw / 2; ay = room.sofaTop - 22 * k - ph; }
+      else { ax = room.centreX - pw / 2; ay = room.centreY - ph / 2; }
+
+      // Frame it like a photo: painting plus sofa or people, filling the screen, never cutting the painting.
+      const W = kdw.clientWidth, H = kdw.clientHeight;
+      const topSafe = kdw.querySelector('.kdw-bar').offsetHeight + 8;
+      const botSafe = kdw.querySelector('.kdw-info').offsetHeight - 30;
+      const boxL = Math.min(ax, room.left), boxR = Math.max(ax + pw, room.right), boxT = ay - 30 * k, boxB = room.floor;
+      const cover = Math.max(W / room.w, H / room.h);
+      const fit = Math.min(W / (boxR - boxL), (H - topSafe - botSafe) / (boxB - boxT));
+      const artFit = Math.min(W * 0.9 / pw, (H - topSafe - botSafe) * 0.9 / ph);
+      const z = Math.min(Math.max(cover, fit), Math.max(artFit, cover), Math.max(cover, 1));
+      const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      let tx = W / 2 - (ax + pw / 2) * z, ty = (topSafe + H - botSafe) / 2 - ((boxT + boxB) / 2) * z;
+      tx = clampN(tx, W - room.w * z, 0); ty = clampN(ty, H - room.h * z, 0);
+      tx = clampN(tx, -ax * z + 8, W - (ax + pw) * z - 8);
+      ty = clampN(ty, topSafe - ay * z, H - botSafe - (ay + ph) * z);
+      const S = v => v * z, cm = v => v * k * z;
+
+      // A stretched canvas lit like the room, with a soft shadow (drop-shadow keeps triptych gaps clear).
+      const shadow = `drop-shadow(${cm(0.25)}px ${cm(0.5)}px ${cm(0.6)}px rgba(20,14,8,0.34)) drop-shadow(${cm(0.8)}px ${cm(2.4)}px ${cm(3.5)}px rgba(20,14,8,0.2))`;
+      const stage = document.getElementById('kdwStage');
+      stage.innerHTML = '';
+      const add = (tag, attrs, style) => { const el = document.createElement(tag); Object.assign(el, attrs); el.style.cssText = style; stage.appendChild(el); return el; };
+      add('img', { src: room.img, alt: '', className: 'kdw-room' }, `left:${tx}px;top:${ty}px;width:${S(room.w)}px;height:${S(room.h)}px`);
+      const wrap = add('div', { className: 'kdw-art' }, `left:${tx + S(ax)}px;top:${ty + S(ay)}px;width:${S(pw)}px;height:${S(ph)}px;z-index:1;filter:${shadow}`);
+      const pic = document.createElement('img');
+      pic.src = img.src; pic.alt = art.title; pic.style.filter = room.tone;
+      wrap.appendChild(pic);
+      if (room.people) add('img', { src: room.people.img, alt: '', className: 'kdw-room' },
+        `left:${tx + S(room.people.x)}px;top:${ty + S(room.people.y)}px;width:${S(room.people.w)}px;height:${S(room.people.h)}px;z-index:2`);
+    }
+
+    document.getElementById('modalWallBtn').addEventListener('click', (e) => { e.stopPropagation(); openWall(); });
+    document.getElementById('kdwClose').addEventListener('click', closeWall);
+    document.getElementById('kdwPrev').addEventListener('click', () => stepWall(-1));
+    document.getElementById('kdwNext').addEventListener('click', () => stepWall(1));
+    document.querySelectorAll('[data-kdw-room]').forEach(b => b.addEventListener('click', () => {
+      kdwRoom = b.dataset.kdwRoom;
+      try { localStorage.setItem('kdwRoom', kdwRoom); } catch (e) {}
+      renderWall();
+    }));
+    (() => {
+      let x0 = null;
+      const st = document.getElementById('kdwStage');
+      st.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+      st.addEventListener('touchend', e => {
+        if (x0 === null) return;
+        const dx = e.changedTouches[0].clientX - x0; x0 = null;
+        if (Math.abs(dx) > 50) stepWall(dx < 0 ? 1 : -1);
+      });
+    })();
+    addEventListener('resize', () => { if (kdw.classList.contains('open')) renderWall(); });
+    document.addEventListener('keydown', (e) => {
+      if (!kdw.classList.contains('open')) return;
+      e.stopImmediatePropagation();
+      if (e.key === 'Escape') closeWall();
+      if (e.key === 'ArrowLeft') stepWall(-1);
+      if (e.key === 'ArrowRight') stepWall(1);
+    }, true);
 
     // Theme Toggle
     const themeBtn = document.getElementById('themeToggleBtn');

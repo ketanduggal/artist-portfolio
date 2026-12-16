@@ -637,34 +637,20 @@ function startDust() {
 }
 
 // ---------- See it on your wall, to scale ----------
-
-// A three-seat sofa and a standing person, both drawn to real size in centimetres.
-const SOFA_SVG = `<svg viewBox="0 0 220 86" preserveAspectRatio="none" aria-hidden="true">
-  <defs>
-    <linearGradient id="sfBack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8a296"/><stop offset="1" stop-color="#8a847a"/></linearGradient>
-    <linearGradient id="sfSeat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4aea2"/><stop offset="1" stop-color="#958f84"/></linearGradient>
-    <linearGradient id="sfArm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8c867b"/><stop offset="0.55" stop-color="#a9a397"/><stop offset="1" stop-color="#8c867b"/></linearGradient>
-    <linearGradient id="sfLeg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5e3f27"/><stop offset="1" stop-color="#8d6640"/></linearGradient>
-  </defs>
-  <path d="M17 70h7l-2 16h-3z M196 70h7l-2 16h-3z" fill="url(#sfLeg)"/>
-  <rect x="12" y="6" width="196" height="56" rx="9" fill="#837d72"/>
-  <rect x="24" y="10" width="56" height="40" rx="7" fill="url(#sfBack)"/>
-  <rect x="82" y="10" width="56" height="40" rx="7" fill="url(#sfBack)"/>
-  <rect x="140" y="10" width="56" height="40" rx="7" fill="url(#sfBack)"/>
-  <rect x="32" y="27" width="24" height="21" rx="6" fill="#c29848" transform="rotate(-8 44 37)"/>
-  <rect x="10" y="56" width="200" height="16" rx="4" fill="#8a8479"/>
-  <rect x="10" y="69" width="200" height="3" rx="1.5" fill="#6d685e"/>
-  <rect x="24" y="45" width="85" height="15" rx="5" fill="url(#sfSeat)"/>
-  <rect x="111" y="45" width="85" height="15" rx="5" fill="url(#sfSeat)"/>
-  <rect x="0" y="28" width="26" height="44" rx="9" fill="url(#sfArm)"/>
-  <rect x="194" y="28" width="26" height="44" rx="9" fill="url(#sfArm)"/></svg>`;
-const PERSON_SVG = `<svg viewBox="0 0 60 172" preserveAspectRatio="none" aria-hidden="true">
-  <ellipse cx="30" cy="11.5" rx="7.2" ry="9.6"/>
-  <path d="M26 20v7c-6 1-13 2-15 5l4 8c0 12 1 22 .5 30-1.5 8-2 14-1.5 20 1 20 2.5 38 4 52 1 10 1.5 18 1.5 24-2.5 2-3.5 4-3 6h12c0-4-1-6-1.5-8 0-12 .5-24 1-36 .5-13 1-26 2-34 1 8 1.5 21 2 34 .5 12 1 24 1 36-.5 2-1.5 4-1.5 8h12c.5-2-.5-4-3-6 0-6 .5-14 1.5-24 1.5-14 3-32 4-52 .5-6 0-12-1.5-20-.5-8 .5-18 .5-30l4-8c-2-3-9-4-15-5v-7z"/>
-  <path d="M11 31c-4 3-4 13-3.5 21 .5 10-.5 20-.5 28-.5 6-1 10 .5 15 1.5 2 3.5 1 3.5-2 0-5 .5-9 1-13 .5-10 1.5-20 2-28 .5-6 1-12 1-16z"/>
-  <path d="M49 31c4 3 4 13 3.5 21-.5 10 .5 20 .5 28 .5 6 1 10-.5 15-1.5 2-3.5 1-3.5-2 0-5-.5-9-1-13-.5-10-1.5-20-2-28-.5-6-1-12-1-16z"/></svg>`;
-const REFS = { sofa: { w: 220, h: 86, gap: 0, label: '220 cm sofa', svg: SOFA_SVG }, person: { w: 60, h: 172, gap: 30, label: '172 cm person', svg: PERSON_SVG } };
-let wallIndex = -1, wallRef = store('wallRef') || 'sofa';
+// Real room photos. Each one is measured at the wall (a 7 cm switch plate, or the people in the
+// gallery), so the painting is placed at its true size: pxPerCm is photo pixels per centimetre.
+const ROOMS = {
+  living: { label: 'Living room', img: 'room-living.jpg', w: 1800, h: 1770, pxPerCm: 5.062, sofaTop: 1034, left: 200, right: 1617, floor: 1563,
+    tone: 'brightness(0.97) saturate(0.96)', light: [0.55, 0.32] },
+  living2: { label: 'Lounge', img: 'room-living2.jpg', w: 1800, h: 1770, pxPerCm: 5.625, sofaTop: 991, left: 232, right: 1574, floor: 1530,
+    tone: 'brightness(0.95) saturate(0.95)', light: [0.5, 0.3] },
+  gallery: { label: 'Gallery', img: 'room-gallery.jpg', w: 1800, h: 1538, pxPerCm: 2.85, centreX: 847, centreY: 984, left: 360, right: 1300, floor: 1480,
+    people: { img: 'room-gallery-people.webp', x: 540, y: 896, w: 652, h: 308 },
+    tone: 'brightness(0.99) saturate(0.97)', light: [0.5, 0.22] }
+};
+const OLD_REFS = { sofa: 'living', person: 'gallery' };
+let wallIndex = -1, wallRef = OLD_REFS[store('wallRef')] || store('wallRef') || 'living';
+if (!ROOMS[wallRef]) wallRef = 'living';
 
 // Real size in cm, width and height. The stated sizes don't always list width first,
 // so the orientation word (or, failing that, the photo) decides which side is the long one.
@@ -698,6 +684,16 @@ function setupWall() {
     store('wallRef', wallRef);
     renderWall();
   });
+  // Swipe left or right on the room to change painting.
+  let x0 = null;
+  const scene = $('wvScene');
+  scene.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    x0 = null;
+    if (Math.abs(dx) > 50) stepWall(dx < 0 ? 1 : -1);
+  });
   addEventListener('resize', () => { if (!$('wallview').hidden) renderWall(); });
 }
 
@@ -706,6 +702,8 @@ function openWall() {
   wallIndex = current;
   $('wallview').hidden = false;
   history.pushState({ viewer: true, wall: true }, '', location.hash);
+  // Fetch the other rooms quietly so switching is instant.
+  Object.values(ROOMS).forEach(r => { new Image().src = 'img/rooms/' + r.img; });
   renderWall();
   $('wvClose').focus({ preventScroll: true });
 }
@@ -729,49 +727,62 @@ function stepWall(step) {
 }
 
 function renderWall() {
-  const p = list[wallIndex], art = wallLayout(p), ref = REFS[wallRef];
+  const p = list[wallIndex], art = wallLayout(p), room = ROOMS[wallRef];
   document.querySelectorAll('[data-ref]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ref === wallRef));
   $('wvTitle').textContent = p.title;
   $('wvYear').textContent = p.year;
-  const what = p.images.length > 1
-    ? `${p.images.length} panels of ${art.panels[0].w} × ${art.panels[0].h} cm, ${art.gap} cm apart`
-    : `${art.w} cm wide by ${art.h} cm high`;
-  $('wvNote').textContent = `Shown to scale: ${what}, next to a ${ref.label}.`;
+  $('wvNote').textContent = (p.images.length > 1
+    ? `${p.images.length} panels, ${art.panels[0].w} × ${art.panels[0].h} cm each`
+    : `${art.w} × ${art.h} cm`) + ' · shown at real size';
   $('wvPrev').style.visibility = wallIndex > 0 ? 'visible' : 'hidden';
   $('wvNext').style.visibility = wallIndex < list.length - 1 ? 'visible' : 'hidden';
 
-  // A 2.8 m wall, wide enough for the painting and the reference with room either side.
-  const scene = $('wvScene'), W = scene.clientWidth, H = scene.clientHeight;
-  const top = $('wallview').querySelector('.wv-bar').offsetHeight + 8;
-  const group = wallRef === 'sofa' ? Math.max(art.w, ref.w) : ref.w + ref.gap + art.w;
-  const roomW = Math.max(320, group + 140), roomH = 280, floorCm = 14;
-  const s = Math.min(W / roomW, (H - top) / (roomH + floorCm));
-  const floorY = H - floorCm * s;
-  const cm = v => v * s;
-
-  // Hang the centre at about 150 cm, higher when a sofa is below, and never above the ceiling.
-  let centre = wallRef === 'sofa' ? Math.max(150, ref.h + 22 + art.h / 2) : 150;
-  centre = Math.min(centre, roomH - 10 - art.h / 2);
-  const artTop = floorY - cm(centre + art.h / 2);
-  let artLeft, refLeft;
-  if (wallRef === 'sofa') {
-    artLeft = W / 2 - cm(art.w) / 2;
-    refLeft = W / 2 - cm(ref.w) / 2;
+  // Where the painting hangs, in photo pixels: about 22 cm above the sofa back,
+  // or centred at eye level where the old work hung in the gallery.
+  const k = room.pxPerCm, pw = art.w * k, ph = art.h * k;
+  let ax, ay;
+  if (room.sofaTop) {
+    ax = (room.left + room.right) / 2 - pw / 2;
+    ay = room.sofaTop - 22 * k - ph;
   } else {
-    refLeft = W / 2 - cm(group) / 2;
-    artLeft = refLeft + cm(ref.w + ref.gap);
+    ax = room.centreX - pw / 2;
+    ay = room.centreY - ph / 2;
   }
 
-  const panels = p.images.map((img, i) => `<span style="width:${cm(art.panels[i].w)}px;height:${cm(art.panels[i].h)}px">
-    <img src="img/thumb/${img.file}" alt="${i ? '' : esc(p.title)}"></span>`).join('');
-  const refTop = floorY - cm(ref.h) + 1;
+  // Frame the shot like a photo: the painting plus the sofa or the people, with breathing room,
+  // always filling the screen, never cutting the painting.
+  const scene = $('wvScene'), W = scene.clientWidth, H = scene.clientHeight;
+  const topSafe = document.querySelector('.wv-bar').offsetHeight + 8;
+  const botSafe = document.querySelector('.wv-info').offsetHeight - 30;
+  const boxL = Math.min(ax, room.left), boxR = Math.max(ax + pw, room.right);
+  const boxT = ay - 30 * k, boxB = room.floor;
+  const cover = Math.max(W / room.w, H / room.h);
+  const fit = Math.min(W / (boxR - boxL), (H - topSafe - botSafe) / (boxB - boxT));
+  const artFit = Math.min(W * 0.9 / pw, (H - topSafe - botSafe) * 0.9 / ph);
+  // Never blow the photo up past its own resolution unless the screen needs it covered.
+  const z = Math.min(Math.max(cover, fit), Math.max(artFit, cover), Math.max(cover, 1));
+  const midX = ax + pw / 2, midY = (boxT + boxB) / 2;
+  let tx = W / 2 - midX * z, ty = (topSafe + H - botSafe) / 2 - midY * z;
+  tx = clamp(tx, W - room.w * z, 0);
+  ty = clamp(ty, H - room.h * z, 0);
+  // Keep the whole painting on screen even when that means sliding the room.
+  tx = clamp(tx, -ax * z + 8, W - (ax + pw) * z - 8);
+  ty = clamp(ty, topSafe - ay * z, H - botSafe - (ay + ph) * z);
+  const S = v => v * z; // photo pixels -> screen pixels
+  const cm = v => v * k * z;
+
+  // The painting: a stretched canvas on the wall, lit like the room, with a soft shadow below.
+  const big = cm(art.panels[0].w) * (devicePixelRatio || 1) > 560;
+  const shadow = `box-shadow: ${cm(0.25)}px ${cm(0.5)}px ${cm(0.7)}px rgba(20, 14, 8, 0.34), ${cm(0.8)}px ${cm(2.6)}px ${cm(4.5)}px rgba(20, 14, 8, 0.2)`;
+  const [lx, ly] = room.light;
+  const panels = p.images.map((img, i) => `<span style="width:${cm(art.panels[i].w)}px;height:${cm(art.panels[i].h)}px;${shadow}">
+    <img src="img/${big ? 'large' : 'thumb'}/${img.file}" alt="${i ? '' : esc(p.title)}" style="filter:${room.tone}">
+    <i class="wv-light" style="background:radial-gradient(120% 120% at ${lx * 100}% ${ly * 100}%, rgba(255,255,255,0.07), rgba(0,0,0,0) 55%, rgba(0,0,0,0.12))"></i></span>`).join('');
+
   $('wvStage').innerHTML = `
-    <div class="wv-floor" style="height:${H - floorY}px"></div>
-    <div class="wv-ref-shape" style="left:${refLeft}px;top:${refTop}px;width:${cm(ref.w)}px;height:${cm(ref.h)}px">${ref.svg}</div>
-    <span class="wv-ref-label" style="left:${refLeft + cm(ref.w) / 2}px;top:${floorY + 4}px">${ref.label}</span>
-    <div class="wv-art" style="left:${artLeft}px;top:${artTop}px;gap:${cm(art.gap)}px">${panels}</div>
-    <div class="wv-dim w" style="left:${artLeft}px;top:${artTop - 17}px;width:${cm(art.w)}px"><span>${art.w} cm</span></div>
-    <div class="wv-dim h" style="left:${artLeft + cm(art.w) + 14}px;top:${artTop}px;height:${cm(art.h)}px"><span>${art.h} cm</span></div>`;
+    <img class="wv-room" src="img/rooms/${room.img}" alt="" style="left:${tx}px;top:${ty}px;width:${S(room.w)}px;height:${S(room.h)}px">
+    <div class="wv-art" style="left:${tx + S(ax)}px;top:${ty + S(ay)}px;gap:${cm(art.gap)}px">${panels}</div>
+    ${room.people ? `<img class="wv-room" src="img/rooms/${room.people.img}" alt="" style="left:${tx + S(room.people.x)}px;top:${ty + S(room.people.y)}px;width:${S(room.people.w)}px;height:${S(room.people.h)}px;z-index:2">` : ''}`;
 }
 
 // ---------- Drop alerts (Firebase Cloud Messaging) ----------
