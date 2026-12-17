@@ -1,6 +1,6 @@
 // Offline support for the paintings app.
 // Bump VERSION whenever index.html, app.js, paintings.json or any image changes.
-const VERSION = 'v46';
+const VERSION = 'v47';
 const SHELL = `shell-${VERSION}`;
 const IMAGES = `images-${VERSION}`;
 const FONTS = 'fonts';
@@ -59,6 +59,8 @@ self.addEventListener('fetch', event => {
   if (url.origin !== location.origin) return;
   // The No. 01 page's photos and video live outside the app folder: let the browser fetch them itself.
   if (url.pathname.includes('/kdxpr/')) return;
+  // The Rags to Riches 3D gallery (its page and its large 360° photos): also fetched by the browser itself, never cached here.
+  if (url.pathname.includes('/rags-to-riches/')) return;
 
   if (url.pathname.includes('/img/')) {
     event.respondWith(cacheFirst(req, IMAGES));

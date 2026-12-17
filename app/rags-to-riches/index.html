@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rags to Riches gallery</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="../../rags-to-riches/">
+<meta name="theme-color" content="#1a1917">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<meta name="claude:search" content="An interactive walk-through of a photo-real waterfront penthouse gallery showing an artist's Rags to Riches paintings. Visitors drag to look around in 360 degrees, tap floor markers to walk between spots, tap a painting to step up to it and read its story, or play a guided tour. Marble floors, sunlight and harbour views through floor-to-ceiling glass.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--acc:#e8642a;--ink:#161513}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1917;font:16px/1.5 Archivo,system-ui,sans-serif;color:var(--ink)}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c:active{cursor:grabbing}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.brand{position:fixed;top:10px;left:10px;z-index:5;color:#fff;pointer-events:none}
+.brand::before{content:'';position:absolute;inset:-60px -90px -50px -60px;z-index:-1;background:radial-gradient(closest-side,rgba(10,9,8,.34),rgba(10,9,8,.16) 55%,transparent)}
+.brand h1{margin:0;line-height:0}
+.brand img{display:block;width:clamp(158px,19vw,262px);height:auto;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) drop-shadow(0 2px 10px rgba(0,0,0,.32))}
+.brand span{display:block;margin:2px 0 0 12px;font:15px/1.2 "Permanent Marker",Archivo,sans-serif;letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.6),0 2px 12px rgba(0,0,0,.4)}
+.where{position:fixed;top:18px;right:18px;z-index:5;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px}
+.dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;gap:4px;align-items:center;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:999px;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.25);max-width:calc(100% - 20px)}
+.dock button{border:0;background:none;height:44px;min-width:44px;border-radius:999px;padding:0 12px;color:var(--ink);font-weight:600;white-space:nowrap}
+.dock button:hover{background:rgba(0,0,0,.07)}
+.dock .play{background:var(--ink);color:#fff;padding:0 18px}
+.dock .play:hover{background:#000}
+.dots{display:flex;gap:6px;padding:0 6px}
+.dots button{min-width:0;width:10px;height:10px;padding:0;border-radius:50%;background:#cfcac1}
+.dots button.on{background:var(--acc)}
+@media(max-width:480px){.dock .play span{display:none}}
+.hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;background:rgba(15,14,13,.72);color:#fff;border-radius:14px;padding:14px 18px;text-align:center;font-size:15px;pointer-events:none;transition:opacity .6s}
+.hint.off{opacity:0}
+.card{position:fixed;right:18px;top:50%;z-index:6;width:min(360px,calc(100% - 24px));transform:translate(20px,-50%);opacity:0;pointer-events:none;transition:.45s;background:rgba(255,255,255,.95);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:calc(100svh - 170px);overflow:auto}
+.card.on{opacity:1;transform:translate(0,-50%);pointer-events:auto}
+.card h2{font-family:"Archivo Black";font-weight:400;font-size:24px;line-height:1.1;margin:0 30px 6px 0}
+.card .m{color:#625e57;font-size:14px;margin-bottom:12px}
+.card p{margin:0 0 14px;font-size:15px;white-space:pre-line;line-height:1.5}
+.card .x{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;background:none;font-size:24px;color:#625e57;border-radius:50%}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:999px;padding:11px 18px;min-height:44px;font-weight:700;background:var(--acc);color:#fff;text-decoration:none;display:inline-flex;align-items:center}
+.btn.g{background:#efebe4;color:var(--ink)}
+.btn.off{background:#e6e2db;color:#8d8880;cursor:default}
+@media(max-width:700px){.card{top:auto;bottom:78px;right:10px;transform:translateY(20px);max-height:44svh;padding:16px}.card.on{transform:none}.card h2{font-size:20px}.card p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.card p.full{display:block}.card p:not(.full)::after{content:''}}
+.load{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#1a1917;color:#f1ede6;transition:opacity 1.2s cubic-bezier(.4,0,.2,1),visibility 0s 1.2s}
+.load.done{opacity:0;visibility:hidden;pointer-events:none}
+.load .lw{text-align:center;transition:transform 1.4s cubic-bezier(.3,0,.2,1)}
+.load.done .lw{transform:scale(1.07)}
+.load img{display:block;width:min(84vw,720px);height:auto;margin:0 auto;-webkit-mask-image:linear-gradient(90deg,#000 45%,transparent 55%);mask-image:linear-gradient(90deg,#000 45%,transparent 55%);-webkit-mask-size:220% 100%;mask-size:220% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:100% 0;mask-position:100% 0}
+.load.go img{animation:spray 1.5s cubic-bezier(.45,.05,.35,1) .1s forwards}
+#lcv{display:block;width:min(72vw,460px);height:70px;margin:4px auto 0}
+.load .rt{display:none;margin:14px auto 0;border:0;border-radius:999px;background:#f1ede6;color:#1a1917;font:600 14px/1 Archivo,sans-serif;padding:12px 20px}
+.load.fail .rt{display:inline-block}
+.pre .dock,.pre .brand,.pre .where,.pre .cred{opacity:0;translate:0 10px}
+.dock,.brand,.where,.cred{transition:opacity .9s .5s,translate .9s .5s}
+@keyframes spray{to{-webkit-mask-position:0 0;mask-position:0 0}}
+.load .by{display:block;margin:6px 0 0;font:clamp(17px,2.2vw,22px)/1.2 "Permanent Marker",Archivo,sans-serif;color:#f1ede6;opacity:0;animation:fadein .6s 1.3s forwards}
+@keyframes fadein{to{opacity:.92}}
+.load em{display:block;font-style:normal;margin-top:2px;opacity:.66;font-size:13px;letter-spacing:.06em}
+.lb{position:fixed;inset:0;z-index:20;background:rgba(12,11,10,.95);display:none;place-items:center;padding:20px}
+.lb.on{display:grid}
+.lb img{max-width:100%;max-height:calc(100svh - 40px);object-fit:contain}
+.lb button{position:absolute;top:12px;right:12px;width:48px;height:48px;border-radius:50%;border:0;background:#fff;font-size:24px}
+.home{position:fixed;top:16px;right:16px;z-index:11;width:40px;height:40px;border-radius:50%;display:none;place-items:center;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink);text-decoration:none;font-size:18px;font-weight:700;line-height:1}
+.insite .home{display:grid}.insite .where{right:64px}
+.cred{position:fixed;left:8px;bottom:2px;z-index:5;font-size:10px;line-height:1.3;color:rgba(255,255,255,.6);text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.cred a{color:inherit}
+#fade{position:fixed;inset:0;z-index:40;background:#1a1917;opacity:0;pointer-events:none;transition:opacity .3s}
+#fade.on{opacity:1;pointer-events:auto}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.load img,.load.go img{animation:none;-webkit-mask-image:none;mask-image:none}.load .by{animation:none;opacity:.92}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<script>if(/\/rags-to-riches\//.test(location.pathname))document.body.classList.add('insite')</script>
+<canvas id="c" aria-label="360 degree walk-through of the Rags to Riches gallery"></canvas>
+<div class="brand"><h1><img src="../../rags-to-riches/img/tag-720.webp" srcset="../../rags-to-riches/img/tag-720.webp 720w, ../../rags-to-riches/img/tag-1600.webp 1600w" sizes="262px" alt="Rags to Riches" width="720" height="227"></h1></div>
+<a class="home" id="home" href="../index.html" aria-label="Back to the app" title="Back to the app">✕</a>
+<div id="fade" aria-hidden="true"></div>
+<script>
+// back to the website: a quick fade, and if we came from it, step back so it opens where we left it
+(()=>{const h=document.getElementById('home'),f=document.getElementById('fade');
+h.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;e.preventDefault();
+  let back=false;try{const home=new URL('../',location.href).pathname,rp=new URL(document.referrer).pathname;back=new URL(document.referrer).origin===location.origin&&(rp===home||rp===home+'index.html')&&history.length>1}catch(_){}
+  f.classList.add('on');setTimeout(()=>{if(back)history.back();else location.href=h.href},320)});
+addEventListener('pageshow',()=>f.classList.remove('on'));})();
+</script>
+<div class="where" id="where">Entrance</div>
+<div class="hint" id="hint">Drag to look around<br>Tap the circles on the floor to walk · tap a painting</div>
+<div class="card" id="card" aria-live="polite"><button class="x" id="cx" aria-label="Close">×</button><h2 id="ct"></h2><div class="m" id="cm"></div><p id="cs"></p><div class="row" id="cb"></div></div>
+<div class="dock">
+  <button id="prev" aria-label="Previous spot">←</button>
+  <div class="dots" id="dots"></div>
+  <button id="next" aria-label="Next spot">→</button>
+  <button class="play" id="play">▶ <span>Play tour</span></button>
+</div>
+<div class="load" id="load"><div class="lw"><img src="../../rags-to-riches/img/tag-1600.webp" srcset="../../rags-to-riches/img/tag-720.webp 720w, ../../rags-to-riches/img/tag-1600.webp 1600w" sizes="min(84vw, 720px)" alt="Rags to Riches" width="1600" height="505" fetchpriority="high"><canvas id="lcv" aria-hidden="true"></canvas><em id="lmsg">Opening the gallery</em><button class="rt" id="lrt" type="button">Try again</button></div></div>
+<script>
+// Loader: the tag sprays in once its picture is here, then a spray-paint line crosses the screen
+// as the gallery loads (paint runs drip behind it). It only lifts when everything is ready.
+(()=>{
+const L=document.getElementById('load'),im=L.querySelector('img'),cv=document.getElementById('lcv'),msg=document.getElementById('lmsg');
+document.body.classList.add('pre');
+const go=()=>L.classList.add('go');
+if(im.complete&&im.naturalWidth)go();else{im.addEventListener('load',go,{once:true});im.addEventListener('error',go,{once:true})}
+setTimeout(go,2500);
+document.getElementById('lrt').onclick=()=>location.reload();
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,G='#7bd62c';
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const dpr=Math.min(devicePixelRatio||1,2),paint=document.createElement('canvas');
+let W=0,H=0,x,px,drawn=0,disp=0,tgt=0,t0=performance.now(),last=t0,lastProg=t0,finish=null,finT=0,stopped=false,failed=false,parts=[];
+const DR=[.07,.16,.29,.37,.5,.63,.71,.84,.93].map(f=>({f,L:14+rnd()*34,w:1.6+rnd()*2.2,dur:900+rnd()*1600,t:0,len:0}));
+const Y=X=>H*.3+Math.sin(X/W*5.2+.7)*H*.06+Math.sin(X/W*17+2)*H*.012;
+function size(){const r=cv.getBoundingClientRect();if(!r.width)return;W=Math.round(r.width*dpr);H=Math.round(r.height*dpr);
+  cv.width=paint.width=W;cv.height=paint.height=H;x=cv.getContext('2d');px=paint.getContext('2d');drawn=0;DR.forEach(d=>{d.t=0;d.len=0})}
+addEventListener('resize',size);size();
+function stroke(to){const th=4.2*dpr;px.fillStyle=G;
+  for(;drawn<to;drawn++){const X=drawn,y=Y(X);
+    for(let k=0;k<3;k++){px.globalAlpha=.5+rnd()*.45;px.beginPath();px.arc(X,y+(rnd()-.5)*th*.6,th*(.32+rnd()*.3),0,7);px.fill()}
+    for(let k=0;k<3;k++){const dy=(rnd()-.5)*th*6;if(Math.abs(dy)<th*.6)continue;px.globalAlpha=Math.max(0,.4*(1-Math.abs(dy)/(th*3)))*rnd();
+      const s=dpr*(.5+rnd()*1.1);px.fillRect(X+(rnd()-.5)*5*dpr,y+dy,s,s)}}
+  px.globalAlpha=1}
+function drips(now){px.fillStyle=px.strokeStyle=G;px.lineCap='round';let all=true;
+  for(const d of DR){const X=Math.round(d.f*W);if(!d.t){if(drawn>X)d.t=now;else{all=false;continue}}
+    const k=Math.min(1,(now-d.t)/d.dur),e=1-Math.pow(1-k,2.2),len=d.L*dpr*e;
+    if(len>d.len){const y0=Y(X)+1.5*dpr;px.lineWidth=d.w*dpr*(1-.25*e);px.beginPath();px.moveTo(X,y0+d.len);px.lineTo(X+.3*dpr,y0+len);px.stroke();d.len=len}
+    if(k<1)all=false;else if(!d.bead){d.bead=1;px.beginPath();px.ellipse(X+.3*dpr,Y(X)+1.5*dpr+d.len,d.w*dpr*.62,d.w*dpr*.75,0,0,7);px.fill()}}
+  return all}
+function tick(now){if(stopped)return;requestAnimationFrame(tick);if(!W){size();if(!W)return}
+  if(!finish&&!failed&&now-lastProg>60000)window.__galleryLoad.fail();
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  const creep=Math.min(.2,(now-t0)/1000*.07);const goal=Math.max(tgt,creep);
+  disp+=(goal-disp)*Math.min(1,dt*(finish?4.5:2.2));if(goal-disp<.002)disp=goal;
+  stroke(Math.round(disp*W));const dripsDone=drips(now);
+  x.clearRect(0,0,W,H);x.drawImage(paint,0,0);
+  // the can's nozzle: a soft puff of mist at the front, always moving, so it never looks stuck
+  if(disp<.999&&!RM){const fx=disp*W,fy=Y(fx),r=(13+Math.sin(now/90)*2.2)*dpr;
+    const g=x.createRadialGradient(fx,fy,0,fx,fy,r);g.addColorStop(0,'rgba(170,240,90,.55)');g.addColorStop(1,'rgba(123,214,44,0)');x.fillStyle=g;x.beginPath();x.arc(fx,fy,r,0,7);x.fill();
+    if(parts.length<40)for(let k=0;k<2;k++)parts.push({x:fx,y:fy,vx:(rnd()*1.2+.3)*dpr*40,vy:(rnd()-.5)*dpr*50,l:0,L:.35+rnd()*.4,s:dpr*(.6+rnd()*1.2)})}
+  x.fillStyle=G;parts=parts.filter(p=>(p.l+=dt)<p.L);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;x.globalAlpha=.7*(1-p.l/p.L);x.fillRect(p.x,p.y,p.s,p.s)}x.globalAlpha=1;
+  if(finish&&disp>=.999&&(dripsDone||now-finT>1400)){const f=finish;finish=null;setTimeout(f,250)}}
+requestAnimationFrame(tick);
+window.__galleryLoad={
+  set:p=>{lastProg=performance.now();tgt=Math.max(tgt,Math.min(.99,p))},
+  msg:t=>{msg.textContent=t},
+  done:()=>new Promise(r=>{tgt=1;finT=performance.now();finish=r}),
+  fail:()=>{failed=true;L.classList.add('fail');msg.textContent="The gallery didn't load. Check your connection."},
+  reveal:()=>{L.classList.add('done');document.body.classList.remove('pre');setTimeout(()=>{stopped=true},1400)}
+};
+})();
+</script>
+<div class="cred">Harbour photo: Martin Škeřík / <a href="https://www.pexels.com/photo/34880376/" target="_blank" rel="noopener">Pexels</a> · Sofa model © 2021 Wayfair, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
+<div class="lb" id="lb"><img id="lbi" alt=""><button id="lbx" aria-label="Close">×</button></div>
+
+<script type="module">
+import * as THREE from 'three';
+{
+const EYE=1.6;
+// Blender layout (x, y on the floor plan). Three.js: (x, height, -y)
+const NODES=[
+ {id:'entry',name:'Entrance',at:[-2.6,-4.7],look:[1.5,2.5]},
+ {id:'money',name:'Richie Make Money',at:[-0.3,0.5],look:[-0.3,3],art:'money'},
+ {id:'gifts',name:'Richie Carrying Gifts',at:[-2.15,-1.1],look:[-4.5,-1.1],art:'gifts'},
+ {id:'studio',name:'Still on my easel',at:[1.45,-3.5],look:[1.45,-6],art:'wip',p:-.26},
+ {id:'window',name:'The harbour',at:[2.2,-0.8],look:[9,-0.4]},
+ {id:'terrace',name:'On the terrace',at:[7.2,-1.6],look:[30,-2],noArt:true},
+];
+const ART={
+ money:{title:'Richie Make Money',year:'2022',size:'121 × 91 cm',medium:"Mixed Media (Oil, Acrylic & Spray Paint) on Canvas",img:'../../rags-to-riches/img/richie-make-money.jpg',w:.91,h:1.21,pos:[-0.3,2.94,1.6],ry:0,status:null,
+  story:"I painted Richie Make Money after I came back home to Pilani. I wanted to try pop art, so I went all in: every kind of spray, oil colour and acrylic I could find, trying them all out on this canvas. I picked Richie Rich because my generation grew up with him. People know who he is straight away and relate to him.\n\nHere he stands clutching a sack overflowing with rupee notes, in front of a Monopoly-style sign that reads \"MAKE MONEY\", in loud orange, green, yellow, blue and white. Eleven years after Complex Agony, my first painting, I was back to desire and survival, this time with a smile and a lot more colour.\n\nThis pop series isn't finished. I'm still adding to it."},
+ gifts:{title:'Richie Carrying Gifts & High Fashion Brands',year:'2024',size:'120 × 90 cm',medium:"Mixed Media, Spray Paint & Stencil with Resin Coating on Canvas",img:'../../rags-to-riches/img/richie-carrying-gifts.jpg',w:.90,h:1.20,pos:[-4.44,-1.1,1.6],ry:Math.PI/2,status:'Private Collection',
+  story:"I made this one for my nephew's birthday and finished it in one week. The background was painted by my sisters' kids: they were visiting, and I let them splash colours all over the canvas. Then I painted on top of what they made.\n\nIt's all about high fashion, so there's a lot of spray paint and stencil work in it. Richie strains under a stack of designer gift boxes, surrounded by the brands I love, and the ones my brother-in-law and my nephew love too. I finished it with a coat of resin."},
+};
+const WRAPS=[[0.4,-5.88,0.6],[1.45,-5.88,0.6],[2.5,-5.88,0.6]];
+const b2t=([x,y,z])=>new THREE.Vector3(x,z,-y);
+
+const cv=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.NoToneMapping;
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(70,1,.05,500);cam.rotation.order='YXZ';
+const maxAniso=R.capabilities.getMaxAnisotropy();
+// big screens get the 4096 px panoramas, phones and tablets the 2048 px ones
+const HD=R.capabilities.maxTextureSize>=8192&&Math.min(screen.width,screen.height)>=700&&!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+const panoURL=n=>`../../rags-to-riches/pano/${n.id}${HD?'':'-m'}.jpg`;
+
+const loaderT=new THREE.TextureLoader();
+const artTex={};
+function tex(url){return new Promise((res,rej)=>loaderT.load(url,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=maxAniso;res(t)},undefined,rej))}
+const blank=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);blank.needsUpdate=true;
+
+// Each spot's 360° photo is re-projected onto a simple model of the room (walls, floor, ceiling,
+// the glass wall, the terrace deck, the harbour far below). Walking between spots then moves the
+// camera through real space: walls and floor keep their place while the next photo takes over.
+// At rest the camera sits exactly at the photo's centre, so the view is the untouched render.
+// Wind: optional pano/<id>_mask.png per spot (R water, G sky, B sheer curtains, black static)
+// nudges the lookup by a pixel or two. Off for prefers-reduced-motion.
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const U={uCam:{value:new THREE.Vector3()},uOA:{value:new THREE.Vector3()},uOB:{value:new THREE.Vector3()},
+  uA:{value:blank},uB:{value:blank},uMA:{value:blank},uMB:{value:blank},uHasMA:{value:0},uHasMB:{value:0},
+  uBlend:{value:0},uMoving:{value:0},uTime:{value:0},uMotion:{value:reduceMotion.matches?0:1},
+  uBT0:{value:blank},uBT1:{value:blank},uBHas:{value:0},uGlass:{value:1},uPanoW:{value:4096},
+  uBP:{value:[0,1,2,3,4].map(()=>new THREE.Vector4(0,-34,-5000,0))},uBQ:{value:[0,1,2,3,4].map(()=>new THREE.Vector4(1,0,0,0))},uBF:{value:[0,1,2,3,4].map(()=>new THREE.Vector4(0,0,0,1))}};
+reduceMotion.addEventListener?.('change',e=>{U.uMotion.value=e.matches?0:1});
+const PANO_VS=`varying vec3 vW;
+void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const PANO_FS=`#include <common>
+uniform vec3 uCam,uOA,uOB;
+uniform sampler2D uA,uB,uMA,uMB;
+uniform float uHasMA,uHasMB,uBlend,uTime,uMotion,uMoving;
+varying vec3 vW;
+const vec3 RMIN=vec3(-4.5,0.0,-3.0),RMAX=vec3(4.5,3.3,6.0);   // the room (three.js axes)
+const vec3 CMIN=vec3(-3.5,0.0,6.0),CMAX=vec3(-2.1,3.3,8.95);  // corridor beyond the door
+const float GLASS_X=4.5,DECK_X=8.7;
+const int NBOX=50;
+const vec3 BOX[100]=vec3[100](
+  vec3(-1.15,0.335,0.61), vec3(0.35,0.44,1.19),
+  vec3(-1.1,0.0,0.62), vec3(-1.06,0.335,1.18),
+  vec3(0.26,0.0,0.62), vec3(0.3,0.335,1.18),
+  vec3(-1.5,0.0,-2.98), vec3(0.9,0.6,-2.56),
+  vec3(0.39,0.6,-2.87), vec3(0.71,0.72,-2.63),
+  vec3(3.34,0.0,1.7), vec3(4.3,0.44,3.8),
+  vec3(3.96,0.0,1.7), vec3(4.32,0.76,3.8),
+  vec3(2.31,0.0,2.18), vec3(2.93,0.34,3.32),
+  vec3(2.14,0.0,4.06), vec3(2.96,0.66,4.86),
+  vec3(4.5,3.4,-3.25), vec3(5.6,3.62,6.25),
+  vec3(-0.05,0.0,5.75), vec3(0.85,1.2,5.97),
+  vec3(1.0,0.0,5.75), vec3(1.9,1.2,5.97),
+  vec3(2.05,0.0,5.75), vec3(2.95,1.2,5.97),
+  vec3(-0.755,0.995,-3.0), vec3(0.155,2.205,-2.92),
+  vec3(-4.5,1.0,0.65), vec3(-4.42,2.2,1.55),
+  vec3(4.465,0.0,5.93), vec3(4.535,3.3,6.0),
+  vec3(4.465,0.0,4.442), vec3(4.535,3.3,4.512),
+  vec3(4.465,0.0,2.953), vec3(4.535,3.3,3.023),
+  vec3(4.465,0.0,1.465), vec3(4.535,3.3,1.535),
+  vec3(4.465,0.0,-0.023), vec3(4.535,3.3,0.047),
+  vec3(4.465,0.0,-1.512), vec3(4.535,3.3,-1.442),
+  vec3(4.465,0.0,-3.0), vec3(4.535,3.3,-2.93),
+  vec3(4.44,3.2,-3.0), vec3(4.56,3.3,6.0),
+  vec3(4.0,0.03,4.85), vec3(4.39,3.27,5.95),
+  vec3(4.0,0.03,-2.95), vec3(4.39,3.27,-1.85),
+  vec3(8.6,1.1,-3.95), vec3(8.68,1.15,6.95),
+  vec3(4.58,1.1,6.9), vec3(8.68,1.15,6.98),
+  vec3(4.58,1.1,-3.98), vec3(8.68,1.15,-3.9),
+  vec3(4.62,0.0,5.7), vec3(5.74,1.25,6.78),
+  vec3(4.66,0.0,-3.78), vec3(5.78,1.25,-2.68),
+  vec3(8.6,0,-3.94), vec3(8.68,0.115,6.94),
+  vec3(4.58,0,6.9), vec3(8.68,0.115,6.98),
+  vec3(4.58,0,-3.98), vec3(8.68,0.115,-3.9),
+  vec3(8.633,0.1,6.933), vec3(8.647,1.1,6.947),
+  vec3(8.633,0.1,5.573), vec3(8.647,1.1,5.587),
+  vec3(8.633,0.1,4.213), vec3(8.647,1.1,4.227),
+  vec3(8.633,0.1,2.853), vec3(8.647,1.1,2.867),
+  vec3(8.633,0.1,1.493), vec3(8.647,1.1,1.507),
+  vec3(8.633,0.1,0.133), vec3(8.647,1.1,0.147),
+  vec3(8.633,0.1,-1.227), vec3(8.647,1.1,-1.213),
+  vec3(8.633,0.1,-2.587), vec3(8.647,1.1,-2.573),
+  vec3(8.633,0.1,-3.947), vec3(8.647,1.1,-3.933),
+  vec3(4.573,0.1,6.933), vec3(4.587,1.1,6.947),
+  vec3(5.926,0.1,6.933), vec3(5.94,1.1,6.947),
+  vec3(7.28,0.1,6.933), vec3(7.294,1.1,6.947),
+  vec3(8.633,0.1,6.933), vec3(8.647,1.1,6.947),
+  vec3(4.573,0.1,-3.947), vec3(4.587,1.1,-3.933),
+  vec3(5.926,0.1,-3.947), vec3(5.94,1.1,-3.933),
+  vec3(7.28,0.1,-3.947), vec3(7.294,1.1,-3.933),
+  vec3(8.633,0.1,-3.947), vec3(8.647,1.1,-3.933));
+bool onDeck(vec3 P){return P.x>=GLASS_X-0.02&&P.x<DECK_X&&P.z>-4.0&&P.z<7.0;}
+// distance along d to the room shell, the deck, the harbour or the sky
+float shellT(vec3 C,vec3 d,vec3 inv){
+  vec3 t0=(RMIN-C)*inv,t1=(RMAX-C)*inv,tn=min(t0,t1),tf=max(t0,t1);
+  float tN=max(max(tn.x,tn.y),tn.z),tF=min(min(tf.x,tf.y),tf.z);
+  float tOut=4000.0;                                               // sky
+  vec2 oc=C.xz-vec2(4.5,1.5),dh=d.xz;float qa=dot(dh,dh);             // island + hills: photo backplate on a 741 m cylinder
+  if(qa>1e-8){float qb=dot(oc,dh),qc=dot(oc,oc)-741.0*741.0;tOut=(-qb+sqrt(max(qb*qb-qa*qc,0.0)))/qa;}
+  if(d.y<-1e-4)tOut=min((-34.0-C.y)/d.y,tOut);                      // harbour, 34 m below
+  if(all(greaterThan(C,RMIN))&&all(lessThan(C,RMAX))){
+    vec3 P=C+d*tF;
+    if(d.x>0.0&&tf.x<=tF+1e-4){                                      // out through the glass wall
+      if(d.y<-1e-4){float t=-C.y/d.y;if(onDeck(C+d*t))return t;}
+      return tOut;
+    }
+    if(d.z>0.0&&tf.z<=tF+1e-4&&P.x>CMIN.x+0.05&&P.x<CMAX.x-0.05&&P.y<2.5){ // through the door
+      vec3 c0=(CMIN-C)*inv,c1=(CMAX-C)*inv,cf=max(c0,c1);return min(min(cf.x,cf.y),cf.z);
+    }
+    return tF;
+  }
+  float tDeck=1e9;
+  if(d.y<-1e-4){float t=-C.y/d.y;if(onDeck(C+d*t))tDeck=t;}
+  if(tN<tF&&tN>0.0&&tN<tDeck)return(d.x<0.0&&tn.x>=tN-1e-4)?tF:tN; // looking in through the glass
+  if(tDeck<1e8)return tDeck;
+  return tOut;
+}
+float boxIn(vec3 C,vec3 inv,vec3 a,vec3 b){
+  vec3 t0=(a-C)*inv,t1=(b-C)*inv,tn=min(t0,t1),tf=max(t0,t1);
+  float n=max(max(tn.x,tn.y),tn.z),f=min(min(tf.x,tf.y),tf.z);
+  return(n<=f&&n>0.0)?n:1e9;
+}
+// the round black vase on the credenza
+const vec3 VASE_C=vec3(-1.15,0.74,-2.77),VASE_R=vec3(0.16,0.216,0.16);
+float vaseT(vec3 C,vec3 d){
+  vec3 o=(C-VASE_C)/VASE_R,v=d/VASE_R;float a=dot(v,v),b=dot(o,v),c=dot(o,o)-1.0,h=b*b-a*c;
+  if(h<0.0)return 1e9;float t=(-b-sqrt(h))/a;return t>0.0?t:1e9;
+}
+vec3 safeInv(vec3 d){return 1.0/(d+vec3(equal(d,vec3(0.0)))*1e-6);}
+// first surface along the ray: furniture, frames and canvases, then the room shell
+float sceneT(vec3 C,vec3 d){
+  vec3 inv=safeInv(d);float t=shellT(C,d,inv);
+  for(int i=0;i<NBOX;i++)t=min(t,boxIn(C,inv,BOX[2*i],BOX[2*i+1]));
+  return min(t,vaseT(C,d));
+}
+// can the photo taken at O actually see point P, or is something in the way?
+float sees(vec3 O,vec3 P){
+  vec3 v=P-O;float L=length(v);vec3 d=v/L;vec3 inv=safeInv(d);float lim=L-0.03;
+  if(boxIn(O,inv,vec3(-20.0,-40.0,-4.1),vec3(8.76,-0.004,7.1))<lim)return 0.0;   // deck slab + the tower below
+  for(int i=0;i<NBOX;i++)if(boxIn(O,inv,BOX[2*i],BOX[2*i+1])<lim)return 0.0;
+  return vaseT(O,d)<lim?0.0:1.0;
+}
+float wHash(vec2 p){
+  uvec2 x=uvec2(ivec2(floor(p)));
+  uvec2 q=1103515245u*((x>>1u)^x.yx);
+  uint n=1103515245u*(q.x^(q.y>>3u));
+  return float(n)*(1.0/4294967295.0);
+}
+float wNoise(vec2 p){
+  vec2 i=floor(p),f=fract(p),s=f*f*(3.0-2.0*f);
+  return mix(mix(wHash(i),wHash(i+vec2(1.0,0.0)),s.x),mix(wHash(i+vec2(0.0,1.0)),wHash(i+vec2(1.0,1.0)),s.x),s.y)*2.0-1.0;
+}
+vec2 dirUV(vec3 v){
+  v=normalize(v);
+  float u=fract((atan(v.z,-v.x)-PI*0.5)/PI2);
+  return vec2(1.0-u,1.0-acos(clamp(v.y,-1.0,1.0))/PI);
+}
+vec3 pano(sampler2D map,sampler2D mask,float hasMask,vec2 uv,vec2 gx,vec2 gy){
+  vec2 wUv=uv;float wGlint=0.0;
+  if(hasMask*uMotion>0.5){
+    vec3 wM=textureLod(mask,uv,0.0).rgb;
+    if(wM.r+wM.g+wM.b>0.004){
+      float t=uTime;
+      float vImg=1.0-uv.y; // image row: 0 top, 0.5 horizon, 1 bottom
+      vec2 dW=vec2(0.0),dS=vec2(0.0),dC=vec2(0.0);
+      if(wM.r>0.002){
+        // water: noise laid on the water plane, so ripples are tiny and dense near the horizon, larger closer in
+        float dep=max((vImg-0.5)*PI,0.035);
+        float z=1.0/tan(dep);
+        vec2 q=vec2(uv.x*PI2*z,z)*vec2(0.5,0.8);
+        vec2 w1=q+vec2(0.10,0.40)*t;
+        vec2 w2=q*2.13+vec2(0.18,0.62)*t+17.0;
+        float nx=wNoise(w1)+0.5*wNoise(w2);
+        float ny=wNoise(w1+vec2(31.7,11.3))+0.5*wNoise(w2+vec2(5.2,47.1));
+        float amp=mix(0.8,1.4,smoothstep(0.07,0.2,dep))*wM.r;
+        dW=vec2(nx*0.0003,ny*0.0009)*amp;
+        // glints: short dashes that twinkle where two drifting noise fields peak together
+        vec2 g=q*vec2(8.0,1.6);
+        wGlint=smoothstep(0.9,1.6,wNoise(g+vec2(0.3,1.1)*t+41.0)+wNoise(g*1.31+vec2(-0.5,0.7)*t+7.0))*wM.r;
+      }
+      if(wM.g>0.002){
+        // sky: very slow sideways drift, faded out towards the mask edge (hilltops stay put)
+        float s=0.0011*sin(t*0.0898)+0.0006*sin(t*0.1461+1.3);
+        dS=vec2(s*smoothstep(0.35,1.0,wM.g),0.0);
+      }
+      if(wM.b>0.002){
+        // sheer curtains: soft sway travelling down the cloth, freer towards the hem
+        // slow breeze: gusts swell and fade every ~30 s, waves roll down the sheer every ~6 s
+        float gust=0.55+0.45*sin(t*0.21)*sin(t*0.13+0.8);
+        float hang=(0.25+0.75*smoothstep(0.2,0.7,vImg))*gust;
+        float sw=0.6*sin(t*1.05-vImg*13.0+uv.x*30.0)+0.3*sin(t*0.71-vImg*7.0+uv.x*55.0+1.7)+0.1*sin(t*1.9-vImg*29.0);
+        dC=vec2(0.0034*sw*hang*wM.b,0.0004*sw*hang*wM.b);
+      }
+      // never pull pixels in from outside the masked area
+      vec3 wM2=textureLod(mask,uv+dW+dS+dC,0.0).rgb;
+      wUv+=dW*wM2.r+dS*smoothstep(0.35,1.0,wM2.g)+dC*wM2.b;
+      wGlint*=wM2.r;
+    }
+  }
+  vec3 c=textureGrad(map,wUv,gx,gy).rgb;
+  // faint glints: a few percent brighter, only where the water is already bright
+  c*=1.0+0.06*wGlint*smoothstep(0.25,0.6,dot(c,vec3(0.2126,0.7152,0.0722)));
+  return c;
+}
+// ---- boats out on the harbour: Blender sprites (16 headings) placed at their real spot on the water ----
+uniform sampler2D uBT0,uBT1;          // motor yacht / sailing yacht atlases, 4 x 4 headings
+uniform float uBHas,uGlass,uPanoW;
+uniform vec4 uBP[5];                  // waterline point (three.js), w: 0 motor, 1 sail
+uniform vec4 uBQ[5];                  // bow direction (x,z), signed path curvature, wake strength
+uniform vec4 uBF[5];                  // heading frame a, frame b, mix, size (1 = as rendered)
+vec2 bSize(float ty){return ty<0.5?vec2(28.0,14.0):vec2(20.0,24.0);}   // sprite frame in metres; waterline 2 m above its foot
+vec2 cellUV(float f,vec2 uv){float c=mod(f,4.0),r=floor(f/4.0);uv=clamp(uv,vec2(0.004),vec2(0.996));return vec2((c+uv.x)*0.25,(3.0-r+uv.y)*0.25);}
+vec4 bTex(float ty,vec2 uv,vec2 gx,vec2 gy){return ty<0.5?textureGrad(uBT0,uv,gx,gy):textureGrad(uBT1,uv,gx,gy);}
+vec4 bSprite(int i,vec2 uv,vec2 gx,vec2 gy){
+  float ty=uBP[i].w;vec4 a=bTex(ty,cellUV(uBF[i].x,uv),gx*0.25,gy*0.25),b=bTex(ty,cellUV(uBF[i].y,uv),gx*0.25,gy*0.25);
+  float m=uBF[i].z,al=mix(a.a,b.a,m);
+  return vec4(al>1e-4?mix(a.rgb*a.a,b.rgb*b.a,m)/al:a.rgb,al);
+}
+// what is in the way, out to the harbour: room, deck, furniture, railings (not the hairline glass joints)
+float nearT(vec3 C,vec3 d){
+  vec3 inv=safeInv(d);float t=shellT(C,d,inv);
+  for(int i=0;i<33;i++)t=min(t,boxIn(C,inv,BOX[2*i],BOX[2*i+1]));
+  return min(t,vaseT(C,d));
+}
+// does the photo (or both photos, mid-walk) see open water (or sky) in the direction of P?
+float openAt(vec3 P,float sky){
+  vec3 a=textureLod(uMA,dirUV(P-uOA),0.0).rgb;float oA=uHasMA*(a.r+sky*a.g);
+  if(uMoving<0.5)return oA;
+  vec3 b=textureLod(uMB,dirUV(P-uOB),0.0).rgb;return mix(oA,uHasMB*(b.r+sky*b.g),uBlend);
+}
+float wakeAt(float al,float lat,float fp,float L,float str,vec2 Wxz,vec2 f){
+  if(al<-3.0||al>200.0)return 0.0;
+  float a=max(al,0.0),la=abs(lat);
+  float wC=0.12*L+0.07*a+0.8;                                         // churned water right behind the stern
+  float cen=exp(-(la*la)/((wC+fp)*(wC+fp)))*exp(-a/(18.0+30.0*str))*smoothstep(-3.0,1.5,al)*wC/(wC+fp);
+  float wA=0.9+0.015*a,ad=abs(la-0.354*a-0.08*L);                     // the two Kelvin arms, 19.5 degrees
+  float arm=exp(-(ad*ad)/((wA+fp)*(wA+fp)))*exp(-a/55.0)*smoothstep(2.0,15.0,a)*wA/(wA+fp)*0.35;
+  float u=dot(Wxz,f),v=dot(Wxz,vec2(-f.y,f.x));                      // foam streaks along the track, fixed on the water
+  float n=0.6+0.4*wNoise(vec2(u*0.09,v*0.7))+0.2*wNoise(vec2(u*0.3,v*1.9)+11.0);
+  return clamp((cen+arm)*str*n,0.0,1.0);
+}
+vec3 boats(vec3 c,vec3 C,vec3 d){
+  if(uBHas<0.5)return c;
+  float tNear=-1.0;
+  float soft=max(1.0,(PI2/uPanoW)/max(length(dFdx(d)),1e-6))*1.25;   // as soft as the photo behind it
+  float tW=d.y<-1e-4?(-34.0-C.y)/d.y:1e6;vec3 W=C+d*min(tW,1e6);
+  for(int i=0;i<5;i++){
+    vec3 B=uBP[i].xyz;float ty=uBP[i].w,sc=uBF[i].w;vec2 sz=bSize(ty)*sc;float L=(ty<0.5?22.0:13.0)*sc,wl=2.0*sc;
+    // wake: local (along the path behind the stern, sideways) coords, bent with the path's curvature
+    vec2 f=uBQ[i].xy,sd=vec2(-f.y,f.x),p=W.xz-B.xz;float x=dot(p,f),y=dot(p,sd),k=uBQ[i].z,al,lat;
+    if(abs(k)<1e-5){al=-x;lat=y;}
+    else{float Rr=1.0/k;vec2 q=vec2(x,y-Rr);float b0=atan(-Rr,0.0),b1=atan(q.y,q.x),db=b0-b1;db-=PI2*floor(db/PI2+0.5);
+      al=Rr*db;lat=sign(Rr)*(abs(Rr)-length(q));}
+    al-=0.45*L;
+    float fp=max(length(vec2(dFdx(al),dFdy(al))),length(vec2(dFdx(lat),dFdy(lat))));
+    // billboard: upright, facing the viewer, through the waterline point
+    vec2 n2=normalize(B.xz-C.xz);vec3 n3=vec3(n2.x,0.0,n2.y),rt=vec3(-n2.y,0.0,n2.x);
+    float dn=dot(d,n3),tb=dn>1e-4?dot(B-C,n3)/dn:1e6;vec3 H=C+d*tb;
+    float s=dot(H-B,rt),h=H.y-B.y;
+    vec2 uv=vec2(0.5+s/sz.x,(h+wl)/sz.y),gx=dFdx(uv)*soft,gy=dFdy(uv)*soft;
+    if(tW<1e5&&uBQ[i].w>0.0){
+      float w=wakeAt(al,lat,fp,L,uBQ[i].w,W.xz,f);
+      if(w>0.003){
+        if(tNear<0.0)tNear=nearT(C,d);
+        float v=tNear<60.0?0.0:(tW<=tNear+1.0?1.0:openAt(W,0.0));
+        c=mix(c,vec3(0.6,0.65,0.68)*uGlass,clamp(w*v,0.0,1.0)*0.7);
+      }
+    }
+    if(dn<=1e-4||uv.x<0.0||uv.x>1.0)continue;
+    if(h>=0.0&&uv.y<=1.0){                                           // the boat itself
+      vec4 b=bSprite(i,uv,gx,gy);
+      if(b.a>0.004){
+        if(tNear<0.0)tNear=nearT(C,d);
+        float v=tNear<60.0?0.0:(tb<tNear+0.5?1.0:openAt(H,1.0));
+        c=mix(c,b.rgb*uGlass,b.a*v);
+      }
+    }else if(h<0.0&&h>-(sz.y-wl)){                                  // its reflection, broken up by the ripples
+      float t=uTime;vec2 wob=vec2(0.012*wNoise(vec2(h*2.3-t*1.7,s*0.4+float(i)*9.0))+0.006*wNoise(vec2(h*6.1+t*2.3,s*1.3)),0.0);
+      vec2 ruv=vec2(uv.x+wob.x,(-h*1.15+wl)/sz.y);
+      vec4 b=bSprite(i,ruv,gx*2.0,-gy*2.0);
+      float fade=smoothstep(0.0,1.0,1.0+h/(0.55*sz.y));
+      float a=b.a*0.3*fade;
+      if(a>0.004){
+        if(tNear<0.0)tNear=nearT(C,d);
+        float v=tNear<60.0?0.0:openAt(H,0.0);
+        c=mix(c,mix(c,b.rgb,0.55)*0.85*uGlass,a*v);
+      }
+    }
+  }
+  return c;
+}
+void main(){
+  vec3 d=normalize(vW-uCam);
+  if(uMoving<0.5){ // standing on a spot: the untouched render
+    vec2 uv=dirUV(d),gx=dFdx(uv),gy=dFdy(uv);gx.x-=floor(gx.x+0.5);gy.x-=floor(gy.x+0.5);
+    gl_FragColor=vec4(boats(pano(uA,uMA,uHasMA,uv,gx,gy),uCam,d),1.0);
+  }else{ // walking: find the real surface, look it up in both photos, trust the one that can see it
+    vec3 P=uCam+d*sceneT(uCam,d);
+    vec2 uvA=dirUV(P-uOA),gxA=dFdx(uvA),gyA=dFdy(uvA);gxA.x-=floor(gxA.x+0.5);gyA.x-=floor(gyA.x+0.5);
+    vec2 uvB=dirUV(P-uOB),gxB=dFdx(uvB),gyB=dFdy(uvB);gxB.x-=floor(gxB.x+0.5);gyB.x-=floor(gyB.x+0.5);
+    float vA=sees(uOA,P),vB=sees(uOB,P),b=uBlend;
+    if(vA<0.5&&vB<0.5&&P.y<-30.0){ // harbour hidden from both photos behind a rail or a glass joint: borrow the water a little further out
+      vec3 hz=normalize(vec3(P.x-uCam.x,0.0,P.z-uCam.z));
+      for(int s=1;s<=4;s++){
+        vec3 Q=P+hz*(9.0*float(s));
+        if(sees(uOB,Q)>0.5){uvB=dirUV(Q-uOB);vB=1.0;break;}
+        if(sees(uOA,Q)>0.5){uvA=dirUV(Q-uOA);vA=1.0;break;}
+      }
+    }
+    vec3 cA=pano(uA,uMA,uHasMA,uvA,gxA,gyA),cB=pano(uB,uMB,uHasMB,uvB,gxB,gyB);
+    float wA=(1.0-b)*(vA+0.002),wB=b*(vB+0.002);
+    if(vA<0.5&&vB>0.5)wB=max(wB,1.0);
+    if(vB<0.5&&vA>0.5)wA=max(wA,1.0);
+    gl_FragColor=vec4(boats((cA*wA+cB*wB)/(wA+wB),uCam,d),1.0);
+  }
+  #include <colorspace_fragment>
+}`;
+const panoMesh=new THREE.Mesh(new THREE.SphereGeometry(100,64,32),new THREE.ShaderMaterial({uniforms:U,vertexShader:PANO_VS,fragmentShader:PANO_FS,side:THREE.BackSide,depthTest:false,depthWrite:false}));
+panoMesh.renderOrder=-1;panoMesh.frustumCulled=false;scene.add(panoMesh);
+
+function loadPano(n){return n.load??=tex(panoURL(n)).then(t=>{t.wrapS=THREE.RepeatWrapping;n.tex=t;
+  return new Promise(res=>loaderT.load(`../../rags-to-riches/pano/${n.id}_mask.png`,m=>{m.generateMipmaps=false;m.minFilter=THREE.LinearFilter;n.mask=m;res(n)},undefined,()=>{n.mask=null;res(n)}))})}
+function setSlot(s,n){U['u'+s].value=n.tex;U['uM'+s].value=n.mask||blank;U['uHasM'+s].value=n.mask?1:0;U['uO'+s].value.copy(n.o)}
+
+// gulls: now and then a few cross the sky far outside. Each is a tiny flapping silhouette that only
+// shows where the current photo sees open sky (mask G), so it never passes in front of hills or walls.
+const BIRD_FS=`uniform sampler2D uMA;uniform float uHasMA;uniform vec3 uOA;varying vec3 vW;
+#define PI 3.141592653589793
+vec2 dirUV(vec3 v){v=normalize(v);float u=fract((atan(v.z,-v.x)-PI*0.5)/(2.0*PI));return vec2(1.0-u,1.0-acos(clamp(v.y,-1.0,1.0))/PI);}
+void main(){if(uHasMA<0.5)discard;float g=textureLod(uMA,dirUV(vW-uOA),0.0).g;if(g<0.55)discard;
+  gl_FragColor=vec4(0.25,0.26,0.28,0.9*smoothstep(0.55,0.85,g));}`;
+const birdMat=new THREE.ShaderMaterial({uniforms:{uMA:U.uMA,uHasMA:U.uHasMA,uOA:U.uOA},vertexShader:PANO_VS,fragmentShader:BIRD_FS,
+  transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide});
+const birds=[];let flockAt=performance.now()+6000;
+function makeBird(){
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(18*3),3));
+  const m=new THREE.Mesh(g,birdMat);m.frustumCulled=false;m.renderOrder=1;m.visible=false;scene.add(m);return m;
+}
+for(let i=0;i<7;i++)birds.push({m:makeBird(),on:false});
+function spawnFlock(now){
+  // somewhere out over the harbour (+x in three.js), crossing sideways
+  const az=(Math.random()*1.4-0.7),R0=32+Math.random()*60,el=(3+Math.random()*12)*Math.PI/180;
+  const c=new THREE.Vector3(camPos.x+Math.cos(az)*R0,camPos.y+Math.tan(el)*R0,camPos.z-Math.sin(az)*R0);
+  const side=Math.random()<.5?1:-1,dir=new THREE.Vector3(-Math.sin(az)*side,0,-Math.cos(az)*side).normalize();
+  const n=2+Math.floor(Math.random()*4),start=c.clone().addScaledVector(dir,-90);
+  birds.forEach((b,i)=>{b.on=i<n;b.m.visible=false;if(!b.on)return;
+    b.p=start.clone().add(new THREE.Vector3((Math.random()-.5)*9,(Math.random()-.5)*4,(Math.random()-.5)*9)).addScaledVector(dir,-i*(3+Math.random()*4));
+    b.v=dir.clone().multiplyScalar(8.5+Math.random()*3);b.v.y=(Math.random()-.5)*.5;b.ph=Math.random()*6.28;b.s=.6+Math.random()*.12;b.t0=now;b.life=24000;});
+}
+const _f=new THREE.Vector3(),_r=new THREE.Vector3(),_u=new THREE.Vector3(0,1,0);
+function stepBirds(now,dt){
+  if(!U.uMotion.value||!U.uHasMA.value){birds.forEach(b=>b.m.visible=false);return}
+  if(now>flockAt){spawnFlock(now);flockAt=now+14000+Math.random()*22000}
+  for(const b of birds){if(!b.on)continue;
+    if(now-b.t0>b.life){b.on=false;b.m.visible=false;continue}
+    b.p.addScaledVector(b.v,dt);b.v.y+=Math.sin(now/900+b.ph)*.02;
+    const flap=(Math.sin(now/1800+b.ph)>-.2)?Math.sin(now/1000*6.2+b.ph):0.25; // bursts of flapping, then a glide
+    const s=b.s,e=.16*s*flap,t=.3*s*flap-.05*s;
+    _f.copy(b.v).setY(0).normalize();_r.crossVectors(_f,_u).normalize();
+    const P=(x,y,z)=>[b.p.x+_r.x*x+_f.x*z,b.p.y+y,b.p.z+_r.z*x+_f.z*z];
+    const bF=P(0,0,.2*s),bB=P(0,-.02*s,-.25*s),lE=P(-.42*s,e,0),lT=P(-s,t,-.12*s),rE=P(.42*s,e,0),rT=P(s,t,-.12*s);
+    const a=b.m.geometry.attributes.position.array;let k=0;
+    for(const v of [bF,lE,bB, lE,lT,bB, bF,bB,rE, rE,bB,rT, bF,lE,rE, lE,bB,rE])for(const c of v)a[k++]=c;
+    b.m.geometry.attributes.position.needsUpdate=true;b.m.visible=true;}
+}
+let lastT=performance.now();
+
+// boats: a motor yacht loops round in front of the island (slipping behind it at both ends) and two
+// yachts sail slow circles. Positions on the Blender floor plan, measured from the plate centre PC.
+const PC=[4.5,-1.5],D2R=Math.PI/180;
+const pol=(a,r)=>[PC[0]+r*Math.cos(a*D2R),PC[1]+r*Math.sin(a*D2R)];
+function catmull(pts,n){const o=[],N=pts.length;
+  for(let i=0;i<N;i++){const p0=pts[(i-1+N)%N],p1=pts[i],p2=pts[(i+1)%N],p3=pts[(i+2)%N];
+    for(let j=0;j<n;j++){const t=j/n,t2=t*t,t3=t2*t;
+      o.push([0,1].map(k=>.5*(2*p1[k]+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3)))}}
+  return o}
+const behindIsland=([x,y])=>{const dx=x-PC[0],dy=y-PC[1],r=Math.hypot(dx,dy),a=Math.atan2(dy,dx)/D2R;return r>760&&a>-22&&a<24};
+function makePath(pts,speed){
+  const P=catmull(pts,160),N=P.length,cum=[0];let T=0;
+  for(let i=0;i<N;i++){const a=P[i],b=P[(i+1)%N],l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    T+=l/(behindIsland(a)&&behindIsland(b)?speed*6:speed);cum.push(T)}   // out of sight behind the island it hurries round
+  return{P,N,cum,T}}
+function at(path,t){
+  const {P,N,cum,T}=path;t=((t%T)+T)%T;let lo=0,hi=N;
+  while(hi-lo>1){const m=(lo+hi)>>1;cum[m]<=t?lo=m:hi=m}
+  const k=(t-cum[lo])/(cum[lo+1]-cum[lo]||1),a=P[lo],b=P[(lo+1)%N],c=P[(lo+2)%N],z=P[(lo-1+N)%N];
+  const pos=[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+  const h1=Math.atan2(b[1]-a[1],b[0]-a[0]),h0=Math.atan2(a[1]-z[1],a[0]-z[0]),h2=Math.atan2(c[1]-b[1],c[0]-b[0]);
+  let dh=h2-h0;dh-=2*Math.PI*Math.round(dh/(2*Math.PI));
+  const ds=Math.hypot(c[0]-z[0],c[1]-z[1])||1;
+  return{pos,hd:h1,kap:dh/ds}}
+function ellipse(az,r,a,b,dir){const c=pol(az,r),ra=az*D2R,R=[Math.cos(ra),Math.sin(ra)],T=[-R[1],R[0]],o=[];
+  for(let i=0;i<24;i++){const th=dir*i/24*2*Math.PI;o.push([c[0]+a*Math.cos(th)*T[0]+b*Math.sin(th)*R[0],c[1]+a*Math.cos(th)*T[1]+b*Math.sin(th)*R[1]])}return o}
+const BOATS=[
+  {ty:0,wake:1.0,t0:61,path:makePath([pol(-20,950),pol(-30,800),pol(-28,520),pol(-18,330),pol(-2,255),pol(16,275),pol(27,430),pol(31,700),pol(24,940)],5.0)},
+  {ty:1,wake:0.35,t0:0,path:makePath(ellipse(-14,390,90,40,1),2.5)},
+  {ty:1,wake:0.3,t0:95,path:makePath(ellipse(14,480,90,40,-1),2.2)},
+  {ty:0,sc:.72,wake:.8,t0:20,path:makePath([pol(25,950),pol(32,760),pol(26,570),pol(10,505),pol(-8,520),pol(-21,600),pol(-30,770),pol(-22,950)],4.0)},
+  {ty:1,sc:.85,wake:.25,t0:40,path:makePath(ellipse(-26,610,70,30,1),2.0)},
+];
+let boatClock=0,boatLast=performance.now();
+function stepBoats(now){
+  const dt=Math.min(.1,(now-boatLast)/1000);boatLast=now;if(U.uMotion.value)boatClock+=dt;
+  const t=window.__boatT??boatClock,cx=camPos.x,cy=-camPos.z;
+  BOATS.forEach((b,i)=>{const s=at(b.path,t+b.t0),[x,y]=s.pos;
+    U.uBP.value[i].set(x,-34,-y,b.ty);
+    U.uBQ.value[i].set(Math.cos(s.hd),-Math.sin(s.hd),-s.kap,b.wake);
+    let k=(s.hd-Math.atan2(y-cy,x-cx))/(2*Math.PI)*16;k=((k%16)+16)%16;const f0=Math.floor(k);
+    U.uBF.value[i].set(f0,(f0+1)%16,k-f0,b.sc||1)});
+  U.uGlass.value=camPos.x<4.5?0.9:1;U.uPanoW.value=HD?4096:2048;
+}
+function loadBoats(){return Promise.all([tex('../../rags-to-riches/img/boat-motor.webp'),tex('../../rags-to-riches/img/boat-sail.webp')]).then(([a,b])=>{U.uBT0.value=a;U.uBT1.value=b;U.uBHas.value=1})}
+
+// paintings: crisp true-colour canvases in their real place on the walls; wrapped canvases: tap targets
+const arts=[],picks=[];
+for(const n of NODES)n.o=b2t([n.at[0],n.at[1],EYE]);
+function placeArt(){
+  for(const [k,a] of Object.entries(ART)){
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(a.w,a.h),new THREE.MeshBasicMaterial({map:artTex[k],transparent:true,toneMapped:false}));
+    m.position.copy(b2t(a.pos));m.rotation.y=a.ry;m.renderOrder=2;m.userData={art:k};scene.add(m);arts.push(m);picks.push(m);
+  }
+  for(const w of WRAPS){const h=new THREE.Mesh(new THREE.BoxGeometry(.95,1.25,.2),new THREE.MeshBasicMaterial({visible:false}));h.position.copy(b2t(w));h.userData={art:'wip'};scene.add(h);picks.push(h)}
+  // floor circles: one per spot, shown from the spots you can walk to it from
+  for(const o of NODES){
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.2,.26,48),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.85,depthTest:false,toneMapped:false}));
+    const dot=new THREE.Mesh(new THREE.CircleGeometry(.2,48),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.18,depthTest:false,toneMapped:false}));
+    const gp=new THREE.Group();gp.add(ring,dot);gp.rotation.x=-Math.PI/2;gp.position.copy(b2t([o.at[0],o.at[1],(o.id==='terrace'?0.02:0.01)]));
+    gp.renderOrder=ring.renderOrder=dot.renderOrder=3;gp.visible=false;dot.userData=ring.userData={go:o};scene.add(gp);o.marker=gp;
+  }
+  for(const n of NODES)n.near=NODES.filter(o=>o!==n&&Math.hypot(o.at[0]-n.at[0],o.at[1]-n.at[1])<=9&&
+    ((n.id==='terrace')===(o.id==='terrace')||o.id==='window'||n.id==='window'));
+}
+const artVis=v=>arts.forEach(m=>{m.material.opacity=v;m.visible=v>.002});
+const showMarkers=n=>NODES.forEach(o=>o.marker.visible=!!n&&n.near.includes(o));
+
+let cur=null,yaw=0,pitch=-.05,fov=70,busy=false;
+const camPos=new THREE.Vector3();
+const where=document.getElementById('where'),dots=document.getElementById('dots');
+dots.innerHTML=NODES.map((n,i)=>`<button aria-label="${n.name}" data-i="${i}"></button>`).join('');
+dots.querySelectorAll('button').forEach(b=>b.onclick=()=>{stopTour();go(NODES[+b.dataset.i])});
+const yawTo=(n,p)=>{const d=new THREE.Vector3(p[0],0,-p[1]).sub(new THREE.Vector3(n.at[0],0,-n.at[1]));return Math.atan2(-d.x,-d.z)};
+const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+function tween(ms,fn,e=ease){return new Promise(r=>{const t0=performance.now();const s=()=>{const k=Math.min(1,(performance.now()-t0)/ms);fn(e(k));k<1?requestAnimationFrame(s):r()};s()})}
+const wrapA=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+
+function settle(n){setSlot('A',n);U.uBlend.value=0;camPos.copy(n.o);cur=n;artVis(n.noArt?0:1);showMarkers(n)}
+async function go(n,{instant=false,face=null}={}){
+  if(busy||n===cur)return;busy=true;card(null);
+  const toYaw=face??yawTo(n,n.look);
+  try{await loadPano(n)}catch(e){n.load=null;busy=false;return}
+  if(!cur||instant){settle(n);yaw=toYaw;pitch=n.p??-.05;fov=70}
+  else{
+    const from=cur;showMarkers(null);
+    // turn toward where we're walking
+    const dir=yawTo(from,n.at),y0=yaw,dy=wrapA(dir-y0),p0=pitch,f0=fov;
+    await tween(Math.min(1200,Math.abs(dy)*700+250),k=>{yaw=y0+dy*k;pitch=p0+(-.06-p0)*k;fov=f0+(70-f0)*k});
+    // walk there: the camera moves through the room while the next photo takes over,
+    // and we turn toward the view on arrival during the last steps
+    setSlot('B',n);
+    const a0=from.noArt?0:1,a1=n.noArt?0:1,dist=from.o.distanceTo(n.o),yA=yaw,dB=wrapA(toYaw-yA);
+    await tween(Math.min(7500,1600+dist*950),k=>{
+      camPos.lerpVectors(from.o,n.o,k);
+      const b=sstep(.2,.8,k);U.uBlend.value=b;artVis(a0+(a1-a0)*b);
+      const kt=sstep(.5,1,k);yaw=yA+dB*kt;pitch=-.06+((n.p??-.05)+.06)*kt;
+    });
+    settle(n);
+    if(Math.abs(wrapA(toYaw-yaw))>.01){const y1=yaw,d1=wrapA(toYaw-y1);await tween(800,k=>yaw=y1+d1*k)}
+  }
+  where.textContent=n.name;
+  dots.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',NODES[i]===n));
+  busy=false;
+  if(n.art&&!touring)card(n.art);
+}
+
+// story card
+const cardEl=document.getElementById('card');
+let lift=0,liftId=0;function setLift(v){const id=++liftId,l0=lift;tween(500,k=>{if(id===liftId)lift=l0+(v-l0)*k})}
+function card(k){
+  if(!k){cardEl.classList.remove('on');setLift(0);return}
+  const $=i=>document.getElementById(i);
+  if(k==='wip'){$('ct').textContent='Still on my easel';$('cm').textContent='Rags to Riches · coming soon';
+    $('cs').textContent='These canvases are the next Richie paintings, still wrapped while I finish them. Each one gets unwrapped and hung in this room the day it’s done.';
+    $('cb').innerHTML='<a class="btn" href="https://www.instagram.com/duggaljiipaintstoo/">Follow @duggaljiipaintstoo</a>';}
+  else{const a=ART[k];$('ct').textContent=a.title;$('cm').textContent=`${a.year} · ${a.size} · ${a.medium}`;$('cs').textContent=a.story;
+    $('cb').innerHTML='<button class="btn g" id="full">View full painting</button>'+(a.status?`<span class="btn off">${a.status}</span>`:(document.body.classList.contains('insite')?'<a class="btn" href="mailto:ketanduggal2k11@gmail.com?subject='+encodeURIComponent(`Inquiry: ${a.title} (${a.year})`)+'&body='+encodeURIComponent(`Hello Ketan,\n\nI'm interested in "${a.title}" (${a.year}, ${a.medium}, ${a.size}).\n\nName:\nPhone:\n`)+'">Inquire</a>':'<a class="btn" href="https://ketanduggal.github.io/artist-portfolio/#contact" target="_blank" rel="noopener">Inquire</a>'));
+    $('full').onclick=()=>{$('lbi').src=a.img;$('lbi').alt=a.title;$('lb').classList.add('on')};
+    }
+  cardEl.classList.add('on');document.getElementById('cs').classList.remove('full');
+  if(innerWidth<700&&innerWidth<innerHeight){ // phone: centre the work, then lift the picture (like a shift lens, no keystone) so it sits above the card
+    const v=(k==='wip'?b2t([1.45,-5.88,0.6]):b2t(ART[k].pos)).sub(camPos),to=Math.max(-1.2,Math.atan2(v.y,Math.hypot(v.x,v.z))),p0=pitch;
+    tween(600,k=>pitch=p0+(to-p0)*k);setLift(.2)}
+}
+document.getElementById('cs').onclick=e=>e.target.classList.toggle('full');
+document.getElementById('cx').onclick=()=>card(null);
+document.getElementById('lbx').onclick=()=>document.getElementById('lb').classList.remove('on');
+
+// tour: plays like a film
+let touring=false,tourTimer;
+const play=document.getElementById('play');
+const ORDER=['entry','money','gifts','studio','window','terrace'];
+function stopTour(){touring=false;clearTimeout(tourTimer);play.innerHTML='▶ <span>Play tour</span>'}
+async function tourStep(){if(!touring)return;const i=(ORDER.indexOf(cur.id)+1)%ORDER.length;await go(NODES.find(n=>n.id===ORDER[i]));
+  const y0=yaw;const t0=performance.now();const pan=()=>{if(!touring||busy)return;const k=(performance.now()-t0)/9000;if(k<1){yaw=y0+Math.sin(k*Math.PI)*.16;requestAnimationFrame(pan)}};pan();
+  tourTimer=setTimeout(tourStep,9000)}
+play.onclick=()=>{hint(false);if(touring){stopTour();return}touring=true;card(null);play.innerHTML='❚❚ <span>Pause</span>';tourStep()};
+document.getElementById('next').onclick=()=>{stopTour();go(NODES[(NODES.indexOf(cur)+1)%NODES.length])};
+document.getElementById('prev').onclick=()=>{stopTour();go(NODES[(NODES.indexOf(cur)-1+NODES.length)%NODES.length])};
+
+// look + tap
+const hintEl=document.getElementById('hint');const hint=v=>hintEl.classList.toggle('off',!v);
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let down=null;
+let introT=0;
+cv.addEventListener('pointerdown',e=>{introT=0;down={x:e.clientX,y:e.clientY,yaw,pitch,moved:false};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{
+  if(!down){hover(e);return}const dx=e.clientX-down.x,dy=e.clientY-down.y;
+  if(Math.abs(dx)+Math.abs(dy)>5){down.moved=true;hint(false);if(touring)stopTour()}
+  if(down.moved&&!busy){const k=fov*Math.PI/180/cv.clientHeight;yaw=down.yaw+dx*k;pitch=Math.max(-1.2,Math.min(1.1,down.pitch+dy*k))}});
+cv.addEventListener('pointerup',e=>{const d=down;down=null;if(!d||d.moved||busy)return;hint(false);
+  const hit=pick(e);if(!hit)return;const u=hit.object.userData;stopTour();
+  if(u.go){go(u.go);return}
+  if(u.art){const n=NODES.find(n=>n.art===u.art);if(n&&n!==cur)go(n);else card(u.art)}});
+function pick(e){if(!cur)return null;const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
+  const t=cur.near.flatMap(o=>o.marker.children);if(!cur.noArt)t.push(...picks);
+  return ray.intersectObjects(t,false)[0]}
+function hover(e){if(!cur||busy)return;const h=pick(e);cv.style.cursor=h?'pointer':'grab';
+  NODES.forEach(o=>o.marker.children[1].material.opacity=(h&&o.marker.children.includes(h.object))?.45:.18)}
+cv.addEventListener('wheel',e=>{e.preventDefault();fov=Math.max(30,Math.min(85,fov+e.deltaY*.03))},{passive:false});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')yaw+=.12;if(e.key==='ArrowRight')yaw-=.12;if(e.key==='ArrowUp')pitch=Math.min(1.1,pitch+.1);if(e.key==='ArrowDown')pitch=Math.max(-1.2,pitch-.1);if(e.key===' '){e.preventDefault();play.click()}});
+
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+function frame(){requestAnimationFrame(frame);if(!cur)return;
+  const portrait=innerWidth<innerHeight;
+  const ik=introT?Math.max(0,1-(performance.now()-introT)/2800):0,io=ik*ik*ik;if(introT&&!ik)introT=0;
+  cam.fov=fov+(portrait?14:0)+9*io;
+  if(lift>.001)cam.setViewOffset(innerWidth,innerHeight,0,lift*innerHeight,innerWidth,innerHeight);else cam.clearViewOffset();
+  cam.position.copy(camPos);cam.rotation.set(pitch+.035*io,yaw+.15*io,0);cam.updateMatrixWorld();cam.updateProjectionMatrix();
+  {const now=performance.now();stepBirds(now,Math.min(.05,(now-lastT)/1000));lastT=now;stepBoats(now)}
+  panoMesh.position.copy(camPos);U.uCam.value.copy(camPos);U.uMoving.value=(camPos.distanceToSquared(U.uOA.value)>1e-8||U.uBlend.value>.0005)?1:0;U.uTime.value=performance.now()/1000%3600;R.render(scene,cam)}
+
+// load: everything first, behind the loader, so the gallery opens fully ready and never stalls
+(async()=>{
+  const GL=window.__galleryLoad||{set(){},msg(){},done:()=>Promise.resolve(),fail(){},reveal(){}};
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms)),nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>r()));
+  const timed=(p,ms)=>Promise.race([p,sleep(ms).then(()=>{throw new Error('timeout')})]);
+  async function retry(fn){for(let i=0;;i++){try{return await timed(fn(),45000)}catch(e){if(i>=2)throw e;await sleep(700*(i+1))}}}
+  let tot=0,got=0;const jobs=[];
+  function job(w,fn){tot+=w;const p=retry(fn).finally(()=>{got+=w;GL.set(.2+.66*got/tot)});jobs.push(p.catch(()=>null));return p}
+  GL.set(.2);
+  const first=NODES[0];
+  const pMoney=job(1,()=>tex(ART.money.img)),pGifts=job(1,()=>tex(ART.gifts.img));
+  const pFirst=job(3,()=>loadPano(first).catch(e=>{first.load=null;throw e}));
+  job(1,loadBoats);
+  for(const n of NODES.slice(1))job(2,()=>loadPano(n).catch(e=>{n.load=null;throw e}));
+  try{artTex.money=await pMoney;artTex.gifts=await pGifts;await pFirst}catch(e){GL.fail();return}
+  await Promise.all(jobs);
+  placeArt();
+  await go(first,{instant:true});frame();
+  // send every picture to the graphics card now (one per frame), so walking later never hitches
+  const all=[artTex.money,artTex.gifts,U.uBT0.value,U.uBT1.value,...NODES.flatMap(n=>[n.tex,n.mask])].filter(t=>t&&t.isTexture);
+  const tw=performance.now();for(const t of all){try{R.initTexture(t)}catch(e){}if(performance.now()-tw<2500)await nextFrame()}
+  try{await timed(R.compileAsync(scene,cam),4000)}catch(e){}
+  GL.set(.96);
+  // wait until the room is drawing smoothly
+  await new Promise(res=>{let ok=0,lastF=performance.now();const t0=lastF;const f=()=>{const now=performance.now();ok=now-lastF<50?ok+1:0;lastF=now;(ok>=10||now-t0>2000)?res():requestAnimationFrame(f)};requestAnimationFrame(f)});
+  await GL.done();
+  introT=performance.now();GL.reveal();
+  window.__ready=true;
+  setTimeout(()=>hint(false),7000);
+})();
+// left alone for a while, the gallery plays itself like a film; any touch takes back control
+let lastInput=performance.now();
+for(const ev of ['pointerdown','wheel','keydown'])addEventListener(ev,()=>lastInput=performance.now(),{capture:true,passive:true});
+setInterval(()=>{if(window.__ready&&!window.__noAuto&&!touring&&!busy&&!cardEl.classList.contains('on')&&!document.getElementById('lb').classList.contains('on')&&performance.now()-lastInput>20000){hint(false);touring=true;play.innerHTML='❚❚ <span>Pause</span>';tourStep()}},1000);
+window.__go=i=>{busy=false;cur=null;return go(NODES[i],{instant:true})};
+window.__look=(y,p)=>{yaw=y;pitch=p};
+// test hook: freeze part-way along a walk from spot i to spot j (k 0..1)
+window.__pose=(i,j,k)=>{const a=NODES[i],b=NODES[j];setSlot('A',a);setSlot('B',b);camPos.lerpVectors(a.o,b.o,k);
+  const s=sstep(.2,.8,k);U.uBlend.value=s;artVis((a.noArt?0:1)*(1-s)+(b.noArt?0:1)*s);showMarkers(null);yaw=yawTo(a,b.at);pitch=-.06};
+}
+</script>
+</body>
+</html>

@@ -2319,6 +2319,54 @@
   </div>
 </a>
 
+
+  <!-- RAGS TO RICHES 3D GALLERY BAND -->
+<style>
+  #rtr-band{display:block;position:relative;z-index:2;text-decoration:none;color:#fff;background:#141311;overflow:hidden;isolation:isolate}
+  #rtr-band .rb-pic{position:absolute;top:0;bottom:0;right:0;left:36%;z-index:-2;overflow:hidden}
+  #rtr-band .rb-pic img{width:100%;height:100%;object-fit:cover;object-position:30% 50%;display:block;transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}
+  #rtr-band:hover .rb-pic img{transform:scale(1.035)}
+  #rtr-band::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#141311 0%,#141311 36%,rgba(20,19,17,0) 50%)}
+  #rtr-band .rb-in{max-width:1180px;margin:0 auto;min-height:clamp(440px,44vw,620px);padding:56px 24px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+  #rtr-band .rb-t{margin:0 0 30px;line-height:0}
+  #rtr-band .rb-t img{width:min(400px,30vw);height:auto;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5)) drop-shadow(0 6px 18px rgba(0,0,0,.35))}
+  #rtr-band .rb-b{display:inline-flex;align-items:center;gap:10px;font:500 12px/1 Montserrat,Arial,sans-serif;letter-spacing:.28em;text-transform:uppercase;background:#fff;color:#141311;padding:17px 24px;transition:background .3s}
+  #rtr-band:hover .rb-b{background:#b8f53c}
+  #rtr-band .rb-360{position:absolute;right:18px;bottom:18px;font:500 9px/1 Montserrat,Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.78);background:rgba(12,11,10,.22);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:7px 10px;border:1px solid rgba(255,255,255,.14);border-radius:2px}
+  @media (max-width:700px){
+    #rtr-band .rb-pic{position:relative;left:auto;aspect-ratio:4/3}
+    #rtr-band .rb-pic img{object-position:46% 50%}
+    #rtr-band .rb-t img{width:min(400px,78vw)}
+    #rtr-band::before{display:none}
+    #rtr-band .rb-pic::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,19,17,0) 52%,rgba(20,19,17,.75) 82%,#141311 100%)}
+    #rtr-band .rb-in{min-height:0;padding:0 22px 40px;margin-top:-44px;position:relative}
+    #rtr-band .rb-360{top:12px;right:12px;bottom:auto}
+  }
+  #rtr-fade{position:fixed;inset:0;z-index:2147483000;background:#1a1917;opacity:0;pointer-events:none;transition:opacity .3s}
+  #rtr-fade.on{opacity:1;pointer-events:auto}
+  @media (prefers-reduced-motion:reduce){#rtr-band .rb-pic img{transition:none}#rtr-band:hover .rb-pic img{transform:none}}
+</style>
+<a href="rags-to-riches/index.html" id="rtr-band" aria-label="Enter the Rags to Riches 3D gallery">
+  <div class="rb-pic"><img src="rags-to-riches/poster-1600.jpg" srcset="rags-to-riches/poster-900.jpg 900w, rags-to-riches/poster-1600.jpg 1600w" sizes="100vw" width="1600" height="900" loading="lazy" decoding="async" alt="A sunlit waterfront penthouse gallery with Richie Make Money on the wall and the harbour through floor-to-ceiling glass"></div>
+  <span class="rb-360">360° walk-through</span>
+  <div class="rb-in">
+    <div class="rb-t"><img src="rags-to-riches/img/tag-720.webp" srcset="rags-to-riches/img/tag-720.webp 720w, rags-to-riches/img/tag-1600.webp 1600w" sizes="(max-width:700px) 78vw, 440px" width="720" height="227" alt="Rags to Riches"></div>
+    <span class="rb-b">Enter the gallery <span aria-hidden="true">→</span></span>
+  </div>
+</a>
+<div id="rtr-fade" aria-hidden="true"></div>
+<script>
+// Rags to Riches band: fade to the gallery's dark loader before leaving, so the switch feels seamless,
+// and once the band has been on screen a moment, fetch the gallery page and its 3D engine in the background.
+(()=>{const a=document.getElementById('rtr-band'),f=document.getElementById('rtr-fade');if(!a||!f)return;
+a.addEventListener('click',e=>{if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();const href=a.href;f.classList.add('on');setTimeout(()=>{location.href=href},300)});
+addEventListener('pageshow',()=>f.classList.remove('on'));
+if(!('IntersectionObserver' in window))return;let done=false;
+const io=new IntersectionObserver(es=>{if(done||!es.some(x=>x.isIntersecting))return;done=true;io.disconnect();
+  setTimeout(()=>{for(const u of [a.href,'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js']){const l=document.createElement('link');l.rel='prefetch';l.href=u;if(!u.startsWith(location.origin))l.crossOrigin='anonymous';document.head.appendChild(l)}},1200)},{rootMargin:'200px'});
+io.observe(a)})();
+</script>
+
   <!-- GALLERY // THE ARCHIVE -->
   <section id="gallery">
     <div class="container">
