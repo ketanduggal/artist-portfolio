@@ -637,15 +637,17 @@ function startDust() {
 }
 
 // ---------- See it on your wall, to scale ----------
-// Real room photos. Each one is measured at the wall (a 7 cm switch plate, or the people in the
-// gallery), so the painting is placed at its true size: pxPerCm is photo pixels per centimetre.
+// Real room photos, measured with perspective: the floor planks' vanishing point gives the horizon,
+// the sofa legs and the sofa's known width (or the gallery bench's height) give the scale.
+// pxPerCm is photo pixels per centimetre on the wall right behind the sofa (or the gallery wall),
+// so every painting is drawn at its true size next to the sofa or the visitors.
 const ROOMS = {
-  living: { label: 'Living room', img: 'room-living.jpg', w: 1800, h: 1770, pxPerCm: 5.062, sofaTop: 1034, left: 200, right: 1617, floor: 1563,
+  living: { label: 'Living room', img: 'room-living.jpg', w: 2829, h: 3579, pxPerCm: 5.228, sofaTop: 2331, left: 716, right: 2132, floor: 2851,
     tone: 'brightness(0.97) saturate(0.96)', light: [0.55, 0.32] },
-  living2: { label: 'Lounge', img: 'room-living2.jpg', w: 1800, h: 1770, pxPerCm: 5.625, sofaTop: 991, left: 232, right: 1574, floor: 1530,
+  living2: { label: 'Lounge', img: 'room-living2.jpg', w: 2850, h: 3428, pxPerCm: 5.812, sofaTop: 2182, left: 761, right: 2098, floor: 2721,
     tone: 'brightness(0.95) saturate(0.95)', light: [0.5, 0.3] },
-  gallery: { label: 'Gallery', img: 'room-gallery.jpg', w: 1800, h: 1538, pxPerCm: 2.85, centreX: 847, centreY: 984, left: 360, right: 1300, floor: 1480,
-    people: { img: 'room-gallery-people.webp', x: 540, y: 896, w: 652, h: 308 },
+  gallery: { label: 'Gallery', img: 'room-gallery.jpg', w: 1800, h: 2400, pxPerCm: 2.115, centreX: 845, centreY: 1390, left: 370, right: 1292, floor: 1891,
+    people: { img: 'room-gallery-people.webp', x: 540, y: 1309, w: 652, h: 308 },
     tone: 'brightness(0.99) saturate(0.97)', light: [0.5, 0.22] }
 };
 const OLD_REFS = { sofa: 'living', person: 'gallery' };
@@ -738,7 +740,7 @@ function renderWall() {
   $('wvNext').style.visibility = wallIndex < list.length - 1 ? 'visible' : 'hidden';
 
   // Where the painting hangs, in photo pixels: about 22 cm above the sofa back,
-  // or centred at eye level where the old work hung in the gallery.
+  // or centred 145 cm above the floor in the gallery (museum height).
   const k = room.pxPerCm, pw = art.w * k, ph = art.h * k;
   let ax, ay;
   if (room.sofaTop) {
@@ -749,25 +751,29 @@ function renderWall() {
     ay = room.centreY - ph / 2;
   }
 
-  // Frame the shot like a photo: the painting plus the sofa or the people, with breathing room,
-  // always filling the screen, never cutting the painting.
+  // One fixed camera per room and screen size: wide enough to show the whole sofa (or bench),
+  // so the room never zooms between paintings and only the painting changes size.
   const scene = $('wvScene'), W = scene.clientWidth, H = scene.clientHeight;
   const topSafe = document.querySelector('.wv-bar').offsetHeight + 8;
-  const botSafe = document.querySelector('.wv-info').offsetHeight - 30;
-  const boxL = Math.min(ax, room.left), boxR = Math.max(ax + pw, room.right);
-  const boxT = ay - 30 * k, boxB = room.floor;
+  // Room for the caption at the bottom: fixed, so a long title never moves the room.
+  const botSafe = W < 700 ? 110 : 96;
+  const span = room.right - room.left, cx = room.sofaTop ? (room.left + room.right) / 2 : room.centreX;
+  const tallTop = room.sofaTop ? room.sofaTop - 150 * k : room.centreY - 75 * k;
+  const boxB = room.floor + 0.04 * span;
   const cover = Math.max(W / room.w, H / room.h);
-  const fit = Math.min(W / (boxR - boxL), (H - topSafe - botSafe) / (boxB - boxT));
-  const artFit = Math.min(W * 0.9 / pw, (H - topSafe - botSafe) * 0.9 / ph);
-  // Never blow the photo up past its own resolution unless the screen needs it covered.
-  const z = Math.min(Math.max(cover, fit), Math.max(artFit, cover), Math.max(cover, 1));
-  const midX = ax + pw / 2, midY = (boxT + boxB) / 2;
-  let tx = W / 2 - midX * z, ty = (topSafe + H - botSafe) / 2 - midY * z;
-  tx = clamp(tx, W - room.w * z, 0);
+  // Phones: camera close to the sofa (its arms run off the edges, visitors fill the frame) so the
+  // painting reads big and the wall isn't empty; laptops: the whole sofa. The camera stays fixed per
+  // room, so the painting and the sofa always keep their true sizes against each other.
+  const phone = W < 700;
+  const z = phone
+    ? Math.max(cover, Math.min(W / (span * (room.sofaTop ? 0.58 : 0.55)), (W - 16) / (152 * k))) // widest work (150 cm) still fits
+    : Math.max(cover, Math.min(W / (span * 1.16), (H - topSafe - botSafe) / (boxB - tallTop)));
+  let tx = clamp(W / 2 - cx * z, W - room.w * z, 0);
+  // Centre the tallest painting plus sofa in the free space; slide down only if a painting would reach the top bar.
+  let ty = phone ? topSafe + (H - topSafe - botSafe - (boxB - tallTop) * z) / 2 - tallTop * z : H - botSafe - boxB * z;
+  ty = Math.max(ty, topSafe + 6 - ay * z);
   ty = clamp(ty, H - room.h * z, 0);
-  // Keep the whole painting on screen even when that means sliding the room.
   tx = clamp(tx, -ax * z + 8, W - (ax + pw) * z - 8);
-  ty = clamp(ty, topSafe - ay * z, H - botSafe - (ay + ph) * z);
   const S = v => v * z; // photo pixels -> screen pixels
   const cm = v => v * k * z;
 

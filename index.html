@@ -2379,7 +2379,7 @@
           </div>
           <div class="artwork-details">
             <span>Oil on canvas</span>
-            <span>60 &times; 60 cm</span>
+            <span>91 &times; 91 cm</span>
           </div>
         </div>
 
@@ -3239,7 +3239,7 @@
         title: "Complex Agony",
         year: "2011",
         medium: "Oil Paint on Canvas",
-        dimensions: "60 × 60 cm (Archival 91 × 91 cm canvas)",
+        dimensions: "91 × 91 cm (Square 1:1)",
         origin: "Birla School Art Room, Pilani",
         status: "Sold",
         phase: "phase1",
@@ -3891,12 +3891,15 @@
       if (e.key === 'ArrowRight') nextBtn.click();
     });
 
-    // ---------- See it on your wall: real room photos, measured at the wall (pixels per cm) ----------
+    // ---------- See it on your wall: real room photos, measured with perspective (pixels per cm) ----------
+    // Living rooms: scale at the sofa back, from the real sofa width (223.5 cm) and the floor-plank vanishing point,
+    // so the painting reads as if hung on the wall just behind the sofa. Gallery: scale at the wall itself,
+    // from the bench (45 cm high) and its depth to the wall; the visitors sit about 2.5 m in front of it.
     const KDW_ROOMS = {
-      living: { img: 'rooms/room-living.jpg', w: 1800, h: 1770, pxPerCm: 5.062, sofaTop: 1034, left: 200, right: 1617, floor: 1563, tone: 'brightness(0.97) saturate(0.96)' },
-      living2: { img: 'rooms/room-living2.jpg', w: 1800, h: 1770, pxPerCm: 5.625, sofaTop: 991, left: 232, right: 1574, floor: 1530, tone: 'brightness(0.95) saturate(0.95)' },
-      gallery: { img: 'rooms/room-gallery.jpg', w: 1800, h: 1538, pxPerCm: 2.85, centreX: 847, centreY: 984, left: 360, right: 1300, floor: 1480,
-        people: { img: 'rooms/room-gallery-people.webp', x: 540, y: 896, w: 652, h: 308 }, tone: 'brightness(0.99) saturate(0.97)' }
+      living: { img: 'rooms/room-living.jpg', w: 2829, h: 3579, pxPerCm: 5.228, sofaTop: 2331, left: 716, right: 2132, floor: 2851, tone: 'brightness(0.97) saturate(0.96)' },
+      living2: { img: 'rooms/room-living2.jpg', w: 2850, h: 3428, pxPerCm: 5.812, sofaTop: 2182, left: 761, right: 2098, floor: 2721, tone: 'brightness(0.95) saturate(0.95)' },
+      gallery: { img: 'rooms/room-gallery.jpg', w: 1800, h: 2400, pxPerCm: 2.115, centreX: 845, centreY: 1390, left: 370, right: 1292, floor: 1891,
+        people: { img: 'rooms/room-gallery-people.webp', x: 540, y: 1309, w: 652, h: 308 }, tone: 'brightness(0.99) saturate(0.97)' }
     };
     const kdw = document.getElementById('kdWall');
     let kdwIndex = 0, kdwRoom = (() => { try { return localStorage.getItem('kdwRoom') || 'living'; } catch (e) { return 'living'; } })();
@@ -3942,26 +3945,36 @@
       const size = kdwSize(art, img);
       document.getElementById('kdwNote').textContent = (size.n ? `3 panels, ${size.pw} × ${size.ph} cm each` : `${size.w} × ${size.h} cm`) + ' · shown at real size';
 
-      // Where it hangs, in photo pixels: about 22 cm above the sofa back, or at eye level in the gallery.
+      // Where it hangs, in photo pixels: about 22 cm above the sofa back,
+      // or centred 145 cm above the floor in the gallery (museum height).
       const k = room.pxPerCm, pw = size.w * k, ph = size.h * k;
       let ax, ay;
       if (room.sofaTop) { ax = (room.left + room.right) / 2 - pw / 2; ay = room.sofaTop - 22 * k - ph; }
       else { ax = room.centreX - pw / 2; ay = room.centreY - ph / 2; }
 
-      // Frame it like a photo: painting plus sofa or people, filling the screen, never cutting the painting.
+      // One fixed camera per room and screen size: wide enough to show the whole sofa (or bench),
+      // so the room never zooms between paintings and only the painting changes size.
       const W = kdw.clientWidth, H = kdw.clientHeight;
       const topSafe = kdw.querySelector('.kdw-bar').offsetHeight + 8;
-      const botSafe = kdw.querySelector('.kdw-info').offsetHeight - 30;
-      const boxL = Math.min(ax, room.left), boxR = Math.max(ax + pw, room.right), boxT = ay - 30 * k, boxB = room.floor;
-      const cover = Math.max(W / room.w, H / room.h);
-      const fit = Math.min(W / (boxR - boxL), (H - topSafe - botSafe) / (boxB - boxT));
-      const artFit = Math.min(W * 0.9 / pw, (H - topSafe - botSafe) * 0.9 / ph);
-      const z = Math.min(Math.max(cover, fit), Math.max(artFit, cover), Math.max(cover, 1));
+      // Room for the caption at the bottom: fixed, so a long title never moves the room.
+      const botSafe = W < 720 ? 100 : 110;
       const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-      let tx = W / 2 - (ax + pw / 2) * z, ty = (topSafe + H - botSafe) / 2 - ((boxT + boxB) / 2) * z;
-      tx = clampN(tx, W - room.w * z, 0); ty = clampN(ty, H - room.h * z, 0);
+      const span = room.right - room.left, cx = room.sofaTop ? (room.left + room.right) / 2 : room.centreX;
+      const tallTop = room.sofaTop ? room.sofaTop - 150 * k : room.centreY - 75 * k;
+      const boxB = room.floor + 0.04 * span;
+      const cover = Math.max(W / room.w, H / room.h);
+      // Phones: camera close to the sofa (its arms run off the edges, visitors fill the frame) so the
+      // painting reads big and the wall isn't empty; laptops: the whole sofa. The camera stays fixed per
+      // room, so the painting and the sofa always keep their true sizes against each other.
+      const z = W < 700
+        ? Math.max(cover, Math.min(W / (span * (room.sofaTop ? 0.58 : 0.55)), (W - 16) / (152 * k))) // widest work (150 cm) still fits
+        : Math.max(cover, Math.min(W / (span * 1.16), (H - topSafe - botSafe) / (boxB - tallTop)));
+      let tx = clampN(W / 2 - cx * z, W - room.w * z, 0);
+      // Centre the tallest painting plus sofa in the free space; slide down only if a painting would reach the top bar.
+      let ty = W < 700 ? topSafe + (H - topSafe - botSafe - (boxB - tallTop) * z) / 2 - tallTop * z : H - botSafe - boxB * z;
+      ty = Math.max(ty, topSafe + 6 - ay * z);
+      ty = clampN(ty, H - room.h * z, 0);
       tx = clampN(tx, -ax * z + 8, W - (ax + pw) * z - 8);
-      ty = clampN(ty, topSafe - ay * z, H - botSafe - (ay + ph) * z);
       const S = v => v * z, cm = v => v * k * z;
 
       // A stretched canvas lit like the room, with a soft shadow (drop-shadow keeps triptych gaps clear).
