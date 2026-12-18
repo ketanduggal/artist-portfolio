@@ -58,7 +58,8 @@ button{font:inherit;cursor:pointer}
 @keyframes spray{to{-webkit-mask-position:0 0;mask-position:0 0}}
 .load .by{display:block;margin:6px 0 0;font:clamp(17px,2.2vw,22px)/1.2 "Permanent Marker",Archivo,sans-serif;color:#f1ede6;opacity:0;animation:fadein .6s 1.3s forwards}
 @keyframes fadein{to{opacity:.92}}
-.load em{display:block;font-style:normal;margin-top:2px;opacity:.66;font-size:13px;letter-spacing:.06em}
+.load em{display:block;font-style:normal;margin-top:2px;opacity:.66;font-size:13px;letter-spacing:.06em;transition:opacity .45s,translate .45s}
+.load em.sw{opacity:0;translate:0 5px}
 .lb{position:fixed;inset:0;z-index:20;background:rgba(12,11,10,.95);display:none;place-items:center;padding:20px}
 .lb.on{display:grid}
 .lb img{max-width:100%;max-height:calc(100svh - 40px);object-fit:contain}
@@ -107,6 +108,10 @@ const go=()=>L.classList.add('go');
 if(im.complete&&im.naturalWidth)go();else{im.addEventListener('load',go,{once:true});im.addEventListener('error',go,{once:true})}
 setTimeout(go,2500);
 document.getElementById('lrt').onclick=()=>location.reload();
+// while it loads, the line under the tag keeps changing, so the wait feels alive
+const LINES=['Shaking the spray cans','Hanging Richie on the wall','Turning on the gallery lights','Polishing the marble floor','Counting Richie\'s money','Fluffing the sofa cushions','Opening the harbour view','Letting the paint dry','Rolling out the rug'];
+let li=0;const rot=setInterval(()=>{if(failed||finish||stopped||L.classList.contains('done')){clearInterval(rot);return}
+  msg.classList.add('sw');setTimeout(()=>{if(failed)return;msg.textContent=LINES[li]+'…';li=(li+1)%LINES.length;msg.classList.remove('sw')},450)},2300);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,G='#7bd62c';
 let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 const dpr=Math.min(devicePixelRatio||1,2),paint=document.createElement('canvas');
@@ -146,12 +151,12 @@ window.__galleryLoad={
   set:p=>{lastProg=performance.now();tgt=Math.max(tgt,Math.min(.99,p))},
   msg:t=>{msg.textContent=t},
   done:()=>new Promise(r=>{tgt=1;finT=performance.now();finish=r}),
-  fail:()=>{failed=true;L.classList.add('fail');msg.textContent="The gallery didn't load. Check your connection."},
+  fail:()=>{failed=true;msg.classList.remove('sw');L.classList.add('fail');msg.textContent="The gallery didn't load. Check your connection."},
   reveal:()=>{L.classList.add('done');document.body.classList.remove('pre');setTimeout(()=>{stopped=true},1400)}
 };
 })();
 </script>
-<div class="cred">Harbour photo: Martin Škeřík / <a href="https://www.pexels.com/photo/34880376/" target="_blank" rel="noopener">Pexels</a> · Sofa model © 2021 Wayfair, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
+<!-- Credits: harbour photo Martin Škeřík / Pexels (https://www.pexels.com/photo/34880376/); sofa model © 2021 Wayfair, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) -->
 <div class="lb" id="lb"><img id="lbi" alt=""><button id="lbx" aria-label="Close">×</button></div>
 
 <script type="module">
@@ -167,6 +172,11 @@ const NODES=[
  {id:'window',name:'The harbour',at:[2.2,-0.8],look:[9,-0.4]},
  {id:'terrace',name:'On the terrace',at:[7.2,-1.6],look:[30,-2],noArt:true},
 ];
+// a hidden photo just outside the open glass door: walks between the terrace and the room pass through it,
+// so the sofa's back, the door frames and the view past them always have a photo taken close by
+const DOOR={id:'door',name:'',at:[4.85,-0.8],look:[30,-0.8],noArt:true},
+  // a hidden in-between photo halfway along the long way from the entrance to the window (paintings still in view)
+  MID={id:'mid',name:'',at:[-0.2,-2.75],look:[2.2,-0.8],hidden:true},ALLN=[...NODES,DOOR,MID];
 const ART={
  money:{title:'Richie Make Money',year:'2022',size:'121 × 91 cm',medium:"Mixed Media (Oil, Acrylic & Spray Paint) on Canvas",img:'img/richie-make-money.jpg',w:.91,h:1.21,pos:[-0.3,2.94,1.6],ry:0,status:null,
   story:"I painted Richie Make Money after I came back home to Pilani. I wanted to try pop art, so I went all in: every kind of spray, oil colour and acrylic I could find, trying them all out on this canvas. I picked Richie Rich because my generation grew up with him. People know who he is straight away and relate to him.\n\nHere he stands clutching a sack overflowing with rupee notes, in front of a Monopoly-style sign that reads \"MAKE MONEY\", in loud orange, green, yellow, blue and white. Eleven years after Complex Agony, my first painting, I was back to desire and survival, this time with a smile and a lot more colour.\n\nThis pop series isn't finished. I'm still adding to it."},
@@ -177,7 +187,7 @@ const WRAPS=[[0.4,-5.88,0.6],[1.45,-5.88,0.6],[2.5,-5.88,0.6]];
 const b2t=([x,y,z])=>new THREE.Vector3(x,z,-y);
 
 const cv=document.getElementById('c');
-const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,stencil:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.NoToneMapping;
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(70,1,.05,500);cam.rotation.order='YXZ';
@@ -188,8 +198,11 @@ const panoURL=n=>`pano/${n.id}${HD?'':'-m'}.jpg`;
 
 const loaderT=new THREE.TextureLoader();
 const artTex={};
-function tex(url){return new Promise((res,rej)=>loaderT.load(url,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=maxAniso;res(t)},undefined,rej))}
+function tex(url){return new Promise((res,rej)=>loaderT.load(url,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=maxAniso;res(lean(t))},undefined,rej))}
 const blank=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);blank.needsUpdate=true;
+// once a picture is on the graphics card, let go of the page's own copy (phones run out of memory otherwise)
+function lean(t){if(t&&t.isTexture){const f=t.onUpdate;t.onUpdate=()=>{const im=t.image;if(im&&(im.data||im.src||im.close))t.image={width:im.width,height:im.height};f&&f(t)}}return t}
+function leanG(g){if(g){g.computeBoundingSphere();g.computeBoundingBox()}if(g)for(const a of [...Object.values(g.attributes),g.index])a&&a.onUpload(function(){this.array=null});return g}
 
 // Each spot's 360° photo is re-projected onto a simple model of the room (walls, floor, ceiling,
 // the glass wall, the terrace deck, the harbour far below). Walking between spots then moves the
@@ -200,17 +213,49 @@ const blank=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);blank.needsUp
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const U={uCam:{value:new THREE.Vector3()},uOA:{value:new THREE.Vector3()},uOB:{value:new THREE.Vector3()},
   uA:{value:blank},uB:{value:blank},uMA:{value:blank},uMB:{value:blank},uHasMA:{value:0},uHasMB:{value:0},
-  uBlend:{value:0},uMoving:{value:0},uTime:{value:0},uMotion:{value:reduceMotion.matches?0:1},
+  uDA:{value:blank},uDB:{value:blank},uGA:{value:blank},uGB:{value:blank},uGDA:{value:blank},uGDB:{value:blank},uHasD:{value:0},uDSize:{value:new THREE.Vector2(1024,512)},uHA:{value:blank},uHB:{value:blank},uHasH:{value:0},uHasG:{value:0},uHSize:{value:new THREE.Vector2(2048,1024)},uZA:{value:blank},uZB:{value:blank},uHasZ:{value:0},uZRes:{value:new THREE.Vector2(1,1)},uF:{value:blank},uMF:{value:blank},uHasF:{value:0},uHasMF:{value:0},uOF:{value:new THREE.Vector3(2.2,1.6,0.8)},
+  uBlend:{value:0},uMoving:{value:0},uHasBench:{value:0},uNZone:{value:0},uZoneF:{value:[0,0,0,0,0,0,0,0]},uZone:{value:[...Array(8)].map(()=>new THREE.Matrix4())},uZoneH:{value:[...Array(8)].map(()=>new THREE.Vector3())},uTime:{value:0},uMotion:{value:reduceMotion.matches?0:1},
   uBT0:{value:blank},uBT1:{value:blank},uBHas:{value:0},uGlass:{value:1},uPanoW:{value:4096},
   uBP:{value:[0,1,2,3,4].map(()=>new THREE.Vector4(0,-34,-5000,0))},uBQ:{value:[0,1,2,3,4].map(()=>new THREE.Vector4(1,0,0,0))},uBF:{value:[0,1,2,3,4].map(()=>new THREE.Vector4(0,0,0,1))}};
 reduceMotion.addEventListener?.('change',e=>{U.uMotion.value=e.matches?0:1});
 const PANO_VS=`varying vec3 vW;
-void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+#ifdef DEPTH_SHEET
+attribute vec3 bg;varying vec3 vBg;
+#endif
+#if defined(DEPTH_MESH)||defined(DEPTH_BG)
+attribute vec3 src;varying vec3 vSrc;
+#endif
+#ifdef DEPTH_MODEL
+varying vec3 vNm;
+#endif
+void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
+#ifdef DEPTH_SHEET
+vBg=bg;
+#endif
+#if defined(DEPTH_MESH)||defined(DEPTH_BG)
+vSrc=src;
+#endif
+#ifdef DEPTH_MODEL
+vNm=normal;
+#endif
+}`;
 const PANO_FS=`#include <common>
 uniform vec3 uCam,uOA,uOB;
 uniform sampler2D uA,uB,uMA,uMB;
 uniform float uHasMA,uHasMB,uBlend,uTime,uMotion,uMoving;
+uniform sampler2D uDA,uDB;uniform float uHasD;uniform vec2 uDSize;uniform sampler2D uHA,uHB;uniform float uHasH,uHasG;uniform vec2 uHSize;
+uniform sampler2D uGA,uGB,uGDA,uGDB;uniform sampler2D uZA,uZB;uniform float uHasZ;uniform vec2 uZRes;uniform sampler2D uF,uMF;uniform float uHasF,uHasMF;uniform vec3 uOF;uniform vec3 uBoxC;uniform float uBoxDbg,uFg,uNear,uFar,uMaxL,uFillZ;
 varying vec3 vW;
+#ifdef DEPTH_SHEET
+varying vec3 vBg;
+#endif
+#ifdef DEPTH_MODEL
+varying vec3 vNm;   // smooth surface normal (the soft parts: sofa, chair, bench cushion)
+uniform float uSmN;
+#endif
+#if defined(DEPTH_MESH)||defined(DEPTH_BG)
+varying vec3 vSrc;   // where this point takes its colour in its own photo (the object's own edge, on a rim)
+#endif
 const vec3 RMIN=vec3(-4.5,0.0,-3.0),RMAX=vec3(4.5,3.3,6.0);   // the room (three.js axes)
 const vec3 CMIN=vec3(-3.5,0.0,6.0),CMAX=vec3(-2.1,3.3,8.95);  // corridor beyond the door
 const float GLASS_X=4.5,DECK_X=8.7;
@@ -268,6 +313,11 @@ const vec3 BOX[100]=vec3[100](
   vec3(8.633,0.1,-3.947), vec3(8.647,1.1,-3.933));
 bool onDeck(vec3 P){return P.x>=GLASS_X-0.02&&P.x<DECK_X&&P.z>-4.0&&P.z<7.0;}
 // distance along d to the room shell, the deck, the harbour or the sky
+// underside of the 1.1 m canopy over the glazing (3.4 m up, outside the glass)
+float canopyT(vec3 C,vec3 d){
+  if(d.y<1e-4)return 1e9;float t=(3.4-C.y)/d.y;vec3 Q=C+d*t;
+  return(t>0.0&&Q.x>4.5&&Q.x<5.6&&Q.z>-3.25&&Q.z<6.25)?t:1e9;
+}
 float shellT(vec3 C,vec3 d,vec3 inv){
   vec3 t0=(RMIN-C)*inv,t1=(RMAX-C)*inv,tn=min(t0,t1),tf=max(t0,t1);
   float tN=max(max(tn.x,tn.y),tn.z),tF=min(min(tf.x,tf.y),tf.z);
@@ -279,6 +329,7 @@ float shellT(vec3 C,vec3 d,vec3 inv){
     vec3 P=C+d*tF;
     if(d.x>0.0&&tf.x<=tF+1e-4){                                      // out through the glass wall
       if(d.y<-1e-4){float t=-C.y/d.y;if(onDeck(C+d*t))return t;}
+      float tc=canopyT(C,d);if(tc<1e8)return tc;
       return tOut;
     }
     if(d.z>0.0&&tf.z<=tF+1e-4&&P.x>CMIN.x+0.05&&P.x<CMAX.x-0.05&&P.y<2.5){ // through the door
@@ -288,6 +339,7 @@ float shellT(vec3 C,vec3 d,vec3 inv){
   }
   float tDeck=1e9;
   if(d.y<-1e-4){float t=-C.y/d.y;if(onDeck(C+d*t))tDeck=t;}
+  tDeck=min(tDeck,canopyT(C,d));
   if(tN<tF&&tN>0.0&&tN<tDeck)return(d.x<0.0&&tn.x>=tN-1e-4)?tF:tN; // looking in through the glass
   if(tDeck<1e8)return tDeck;
   return tOut;
@@ -317,6 +369,188 @@ float sees(vec3 O,vec3 P){
   for(int i=0;i<NBOX;i++)if(boxIn(O,inv,BOX[2*i],BOX[2*i+1])<lim)return 0.0;
   return vaseT(O,d)<lim?0.0:1.0;
 }
+// Each spot also has its true distance map (rendered in Blender with the photo): how far the first
+// surface is in every direction. A point is seen by a photo exactly when it is not behind that surface.
+const float DLN0=-2.995732,DLN1=4.382027;                          // log 0.05 m .. log 80 m
+vec2 dTex(sampler2D t,vec2 p){vec4 c=texelFetch(t,ivec2(p),0);float code=c.r*65280.0+c.g*255.0;
+  return vec2(code>65534.5?1e5:exp(DLN0+code*((DLN1-DLN0)/65534.0)),c.b);}   // depth, and 1 if this pixel sits at an edge
+vec2 dirUV(vec3 v);
+// Can the photo taken at O see point P? Uses the 4 map pixels around P's direction.
+// 1 seen, 0 hidden, -1 P floats in the open space this photo looks straight through (a stray bit of the
+// other photo's shape: its view was too far or too slanted to place it exactly; it must not be drawn),
+// -2 hidden right at one of this photo's edges.
+// On a smooth surface: compare with the smoothly interpolated depth, a little looser where the surface
+// slants away. At an edge between two things: seen only if P lies on the nearer one.
+float visC(sampler2D t,vec3 O,vec3 P){
+  vec3 v=P-O;float r=length(v);
+  vec2 uv=dirUV(v),g=vec2(uv.x,1.0-uv.y)*uDSize-0.5,f=floor(g),w=g-f;
+  float x0=mod(f.x,uDSize.x),x1=mod(f.x+1.0,uDSize.x),y0=clamp(f.y,0.0,uDSize.y-1.0),y1=clamp(f.y+1.0,0.0,uDSize.y-1.0);
+  vec2 a=dTex(t,vec2(x0,y0)),b=dTex(t,vec2(x1,y0)),c=dTex(t,vec2(x0,y1)),e=dTex(t,vec2(x1,y1));
+  float lo=min(min(a.x,b.x),min(c.x,e.x)),hi=max(max(a.x,b.x),max(c.x,e.x));
+  if(max(max(a.y,b.y),max(c.y,e.y))<0.5&&hi<lo*1.12){
+    float d=mix(mix(a.x,b.x,w.x),mix(c.x,e.x,w.x),w.y),sp=hi-lo;
+    if(d<1e4&&r<d-(d*.006+.012+sp*1.2))return -1.0;
+    float tol=d*.004+.006+sp*.6;return 1.0-smoothstep(d+tol,d+2.5*tol,r);
+  }
+  // at an edge only the nearer thing counts as seen: a point just behind it would take its colour
+  // from the photo right at the object's outline (a dark line traced on the floor or wall)
+  if(abs(r-lo)<lo*.008+.012)return 1.0;
+  if(lo<1e4&&r<lo-(lo*.015+.03))return -1.0;
+  return hi<lo*1.06?-3.0:-2.0;   // -3: only a small step here (a crease, a seat's border)
+}
+// How clear P is of this photo's outlines of things in front of it: right beside a window frame's edge (or a
+// chair's), the photo's colour mixes in the edge's own colour, which would trace a dark line across the wall.
+// (alpha of the map: an outline lies within 2 pixels; elsewhere nothing to check)
+float clearE(sampler2D t,vec3 O,vec3 P){
+  vec3 v=P-O;float r=length(v);
+  vec2 uv=dirUV(v),g=vec2(uv.x,1.0-uv.y)*uDSize-0.5,f=floor(g);
+  if(texelFetch(t,ivec2(mod(f.x,uDSize.x),clamp(f.y,0.0,uDSize.y-1.0)),0).a<0.5)return 1.0;
+  float so=0.0;
+  for(int j=-1;j<=2;j++)for(int i=-1;i<=2;i++){
+    vec2 q=f+vec2(float(i),float(j));
+    vec2 dt=dTex(t,vec2(mod(q.x,uDSize.x),clamp(q.y,0.0,uDSize.y-1.0)));
+    if(dt.y>0.5&&dt.x<r*0.97-0.02)so+=max(0.0,2.0-abs(q.x-g.x))*max(0.0,2.0-abs(q.y-g.y));
+  }
+  return 1.0-smoothstep(0.0,2.0,so);
+}
+float visD(sampler2D t,vec3 O,vec3 P){return max(visC(t,O,P),0.0);}
+// the bench (tufted cushion on thin steel X legs), the sofa, the chair, the three wrapped canvases and the coffee
+// table with its vase and books are drawn as their exact shapes while walking: seen from right above, from the side or close by, the
+// photos' own outlines of them turn into staircases, smears and ragged edges. Their surfaces give way everywhere
+// in and a few cm around them, above the floor (the bench: everywhere above the rug around it)
+uniform float uHasBench,uNZone,uZoneF[8];uniform mat4 uZone[8];uniform vec3 uZoneH[8];
+bool inBench(vec3 P){
+  if(uHasBench<0.5)return false;
+  if(P.x>-1.19&&P.x<0.39&&P.y>0.02&&P.y<0.475&&P.z>0.57&&P.z<1.23)return true;
+  for(int i=0;i<8;i++){if(float(i)>=uNZone)break;vec3 q=(uZone[i]*vec4(P,1.0)).xyz;if(P.y>0.02&&all(lessThan(abs(q),uZoneH[i]+0.04)))return true;}   // + a few cm more: the photos' coarse shapes of them stray that far
+  return false;
+}
+// How clear P is of this photo's own outline when P is the near thing (a bench's top just inside its edge, seen
+// against the floor far behind): the photo's colour there mixes in that floor, a row of pale teeth along the edge.
+// From the full-detail map: weight of pixels around P that look far past it (only checked near an edge)
+float hTex(sampler2D t,vec2 p);
+float fgE(sampler2D tD,sampler2D tH,vec3 O,vec3 P){
+  vec3 v=P-O;float r=length(v);
+  vec2 uv=dirUV(v),g=vec2(uv.x,1.0-uv.y)*uDSize-0.5,f=floor(g);
+  if(texelFetch(tD,ivec2(mod(f.x,uDSize.x),clamp(f.y,0.0,uDSize.y-1.0)),0).a<0.5)return 1.0;
+  vec2 gh=vec2(uv.x,1.0-uv.y)*uHSize-0.5,fh=floor(gh);float so=0.0;
+  for(int j=-1;j<=2;j++)for(int i=-1;i<=2;i++){
+    vec2 q=fh+vec2(float(i),float(j));
+    float d=hTex(tH,vec2(mod(q.x,uHSize.x),clamp(q.y,0.0,uHSize.y-1.0)));
+    if(d>r*1.08+0.03)so+=max(0.0,2.0-abs(q.x-gh.x))*max(0.0,2.0-abs(q.y-gh.y));
+  }
+  return max(1.0-smoothstep(0.0,2.0,so),0.02);
+}
+// does P lie right on a smooth part of what this map sees (within a few mm)?
+float onMap(sampler2D t,vec3 O,vec3 P){
+  vec3 v=P-O;float r=length(v);
+  vec2 uv=dirUV(v),g=vec2(uv.x,1.0-uv.y)*uDSize-0.5,f=floor(g),w=g-f;
+  float x0=mod(f.x,uDSize.x),x1=mod(f.x+1.0,uDSize.x),y0=clamp(f.y,0.0,uDSize.y-1.0),y1=clamp(f.y+1.0,0.0,uDSize.y-1.0);
+  vec2 a=dTex(t,vec2(x0,y0)),b=dTex(t,vec2(x1,y0)),c=dTex(t,vec2(x0,y1)),e=dTex(t,vec2(x1,y1));
+  float lo=min(min(a.x,b.x),min(c.x,e.x)),hi=max(max(a.x,b.x),max(c.x,e.x));
+  if(max(max(a.y,b.y),max(c.y,e.y))>0.5||hi>lo*1.12||hi>1e4)return 0.0;
+  float d=mix(mix(a.x,b.x,w.x),mix(c.x,e.x,w.x),w.y);
+  return abs(r-d)<d*.002+.004?1.0:0.0;
+}
+// The photo's own outlines, at full detail (2048 x 1024, 4 times finer than the walking shape): where this
+// surface point sits at an edge of its own photo, keep it only on the side of the edge it belongs to. So a
+// chair or the sofa ends exactly where it ends in the photo: no strip of floor colour stuck to its outline.
+float hTex(sampler2D t,vec2 p){vec4 c=texelFetch(t,ivec2(p),0);float code=c.r*65280.0+c.g*255.0;
+  return code>65534.5?1e5:exp(DLN0+code*((DLN1-DLN0)/65534.0));}
+// How much the other photo's colour can be trusted at P, from its full-detail map: smooth on a bumpy seat
+// (no patches where it switches on and off), and only well clear of its outlines (no ghost of a canvas edge)
+float visH(sampler2D t,vec3 O,vec3 P){
+  vec3 v=P-O;float r=length(v);
+  vec2 uv=dirUV(v),g=vec2(uv.x,1.0-uv.y)*uHSize-0.5,f=floor(g),w=g-f;
+  float x0=mod(f.x,uHSize.x),x1=mod(f.x+1.0,uHSize.x),y0=clamp(f.y,0.0,uHSize.y-1.0),y1=clamp(f.y+1.0,0.0,uHSize.y-1.0);
+  float a=hTex(t,vec2(x0,y0)),b=hTex(t,vec2(x1,y0)),c=hTex(t,vec2(x0,y1)),e=hTex(t,vec2(x1,y1));
+  float lo=min(min(a,b),min(c,e)),hi=max(max(a,b),max(c,e));
+  if(hi<lo*1.015){float d=mix(mix(a,b,w.x),mix(c,e,w.x),w.y),tol=d*.004+.006;return 1.0-smoothstep(d+tol,d+2.5*tol,r);}
+  float s=mix(mix(step(r,a*1.006+.01),step(r,b*1.006+.01),w.x),mix(step(r,c*1.006+.01),step(r,e*1.006+.01),w.x),w.y);
+  return smoothstep(0.7,1.0,s);
+}
+// Does the photo at O see the bench's point P? Over a 4 x 4 pixel patch of its full-detail map (weighted by
+// closeness, so hand-overs are soft): the share of rays that reach P or end at most a few cm before it. A tuft's
+// puff hiding the dip right behind it still counts as seen (its leather has the same colour); the far side of
+// the bench, or anything else in the way, does not
+float visM(sampler2D t,vec3 O,vec3 P,float near){
+  vec3 v=P-O;float r=length(v);
+  vec2 uv=dirUV(v),g=vec2(uv.x,1.0-uv.y)*uHSize-0.5,f=floor(g);
+  float s=0.0,sw=0.0,lim=r-near-0.004*r;
+  for(int j=-1;j<=2;j++)for(int i=-1;i<=2;i++){
+    vec2 q=f+vec2(float(i),float(j));
+    float d=hTex(t,vec2(mod(q.x,uHSize.x),clamp(q.y,0.0,uHSize.y-1.0)));
+    float wt=max(0.0,2.0-abs(q.x-g.x))*max(0.0,2.0-abs(q.y-g.y));sw+=wt;
+    if(d>lim)s+=wt;
+  }
+  return smoothstep(0.3,0.9,s/sw);
+}
+// On the cushion's top, a photo that looked at it low and from far off sees its far edge come and go in teeth
+// (the tufted edge rises and falls): fade that photo out evenly over the last stretch before the far edge
+// (wider the lower it looked), so the hand-over to the other photo is a soft straight band
+float farEdge(vec3 O,vec3 P){
+  vec3 L=P-vec3(-0.4,0.385,0.9);vec2 hv=P.xz-O.xz;float hl=max(length(hv),1e-3);vec2 hd=hv/hl;
+  float tx=abs(hd.x)>1e-4?((hd.x>0.0?0.75:-0.75)-L.x)/hd.x:9.0,tz=abs(hd.y)>1e-4?((hd.y>0.0?0.29:-0.29)-L.z)/hd.y:9.0;
+  float k=0.035/max((O.y-P.y)/hl,0.05);return smoothstep(0.9*k,2.0*k,min(tx,tz));
+}
+// P sits right at one of the other photo's outlines (the seat just past a sofa's back, seen at a slant): how
+// clearly does that photo see it? From its full-detail map, over a 4 x 4 pixel patch weighted by closeness,
+// the share of pixels that are not in front of P. So the hand-over follows the real outline smoothly (no steps
+// of the coarser map) and keeps a pixel or two clear of it (no ghost of the edge's own blended colour).
+float visE(sampler2D t,vec3 O,vec3 P){
+  vec3 v=P-O;float r=length(v);
+  vec2 uv=dirUV(v),g=vec2(uv.x,1.0-uv.y)*uHSize-0.5,f=floor(g);
+  float sw=0.0,ss=0.0;
+  for(int j=-1;j<=2;j++)for(int i=-1;i<=2;i++){
+    vec2 q=f+vec2(float(i),float(j));
+    float w=max(0.0,2.0-abs(q.x-g.x))*max(0.0,2.0-abs(q.y-g.y));
+    float d=hTex(t,vec2(mod(q.x,uHSize.x),clamp(q.y,0.0,uHSize.y-1.0)));
+    sw+=w;ss+=w*step(r,d*1.012+.012);
+  }
+  return smoothstep(0.82,0.99,ss/max(sw,1e-6));
+}
+float ownKeep(sampler2D t,vec3 O,vec3 P){
+  vec3 v=P-O;float r=length(v);
+  vec2 uv=dirUV(v),g=vec2(uv.x,1.0-uv.y)*uHSize-0.5,f=floor(g),w=g-f;
+  float x0=mod(f.x,uHSize.x),x1=mod(f.x+1.0,uHSize.x),y0=clamp(f.y,0.0,uHSize.y-1.0),y1=clamp(f.y+1.0,0.0,uHSize.y-1.0);
+  float a=hTex(t,vec2(x0,y0)),b=hTex(t,vec2(x1,y0)),c=hTex(t,vec2(x0,y1)),e=hTex(t,vec2(x1,y1));
+  float lo=min(min(a,b),min(c,e)),hi=max(max(a,b),max(c,e));
+  if(hi<lo*1.015)return 1.0;                                      // one smooth surface
+  float d=mix(mix(a,b,w.x),mix(c,e,w.x),w.y);
+  if(hi<1e4&&abs(r-d)<d*.004+.006)return 1.0;                     // lies on what the photo sees here
+  float zm=0.5/lo+0.5/min(hi,1e4),z=1.0/r;bool nr=z>zm;           // which side of the edge this point is on
+  float s=mix(mix(float((1.0/a>zm)==nr),float((1.0/b>zm)==nr),w.x),mix(float((1.0/c>zm)==nr),float((1.0/e>zm)==nr),w.x),w.y);
+  return nr?step(0.5,s):step(0.999,s);   // the far side keeps clear of the outline's blended pixels
+}
+// Does the other photo's own surface sit right here on screen, at the same distance from the camera? Then
+// that photo sees this point too, even where its distance map can't tell (a sofa top seen at a slant, right
+// at its own outline): both photos then colour it the same way, whichever surface wins the pixel.
+float zAgree(sampler2D t){
+  float zo=texture2D(t,gl_FragCoord.xy/uZRes).x;if(zo>=1.0)return 0.0;
+  const float N=0.05,F=500.0;
+  float a=N*F/(F-zo*(F-N)),m=N*F/(F-gl_FragCoord.z*(F-N)),tol=0.008+0.005*m;
+  return 1.0-smoothstep(tol,2.0*tol,abs(a-m));
+}
+// Far out (harbour, island, sky): all that matters is that nothing near (a window frame, a curtain, a rail's post,
+// the canopy) stands in this photo's way to it. Matching the exact distance there flipped seen / not seen in blocks
+// along the harbour: its map stops at 80 m, and has the rail's glass panes in it
+float farV(sampler2D t,vec3 O,vec3 P){
+  vec3 v=normalize(P-O);
+  vec2 uv=dirUV(v),g=vec2(uv.x,1.0-uv.y)*uDSize-0.5,f=floor(g);
+  for(int k=0;k<4;k++){
+    vec2 q=f+vec2(float(k&1),float(k>>1));
+    float dd=dTex(t,vec2(mod(q.x,uDSize.x),clamp(q.y,0.0,uDSize.y-1.0))).x;vec3 H=O+v*dd;
+    // the rail's glass panes are in the photos' distance maps, but they see the harbour through them
+    bool gl=H.y>0.12&&H.y<1.09&&((abs(H.x-8.64)<0.1&&H.z>-3.94&&H.z<6.94)||((abs(H.z-6.94)<0.1||abs(H.z+3.94)<0.1)&&H.x>4.58&&H.x<8.68));
+    if(dd<25.0&&!gl)return 0.0;   // any of the 4 on a frame: the photo's colour there has the frame's soft edge in it
+  }
+  // nor through the rail's posts, its top bar or its foot (a hair wider: their soft edges in the photo)
+  vec3 inv=safeInv(v);float L=distance(O,P);
+  for(int i=25;i<50;i++){if(i==28||i==29)continue;if(boxIn(O,inv,BOX[2*i]-0.015,BOX[2*i+1]+0.015)<L)return 0.0;}
+  return 1.0;
+}
+float seesA(vec3 P){return uHasD>0.5?visD(uDA,uOA,P):sees(uOA,P);}
+float seesB(vec3 P){return uHasD>0.5?visD(uDB,uOB,P):sees(uOB,P);}
 float wHash(vec2 p){
   uvec2 x=uvec2(ivec2(floor(p)));
   uvec2 q=1103515245u*((x>>1u)^x.yx);
@@ -466,38 +700,516 @@ vec3 boats(vec3 c,vec3 C,vec3 d){
   }
   return c;
 }
+// The floor right round and under the sofa, chair and coffee table: each photo has those pieces' own reflections,
+// contact shadows and outline edges on it there, seen from where that photo stood; walking past, they slide and
+// sparkle against the exact 3D pieces. The no-furniture layer (the same room rendered with them camera-invisible,
+// their shadows and reflections kept) has that floor clean from both spots: fade over to it there
+float nearFurn(vec3 P){
+  if(P.y>0.03||uHasBench<0.5)return 0.0;
+  float t=0.0;
+  for(int i=0;i<8;i++){if(float(i)>=uNZone)break;if(uZoneF[i]<0.5)continue;
+    vec3 q=(uZone[i]*vec4(P.x,0.05,P.z,1.0)).xyz;vec3 e=abs(q)-uZoneH[i];
+    t=max(t,1.0-smoothstep(0.03,0.16,max(max(e.x,e.y),e.z)));}
+  return t;
+}
+vec3 bgAt(vec3 P,vec3 dPx,vec3 dPy,out float vis){
+  vec2 uvA=dirUV(P-uOA),gxA=dirUV(P+dPx-uOA)-uvA,gyA=dirUV(P+dPy-uOA)-uvA;gxA.x-=floor(gxA.x+0.5);gyA.x-=floor(gyA.x+0.5);
+  vec2 uvB=dirUV(P-uOB),gxB=dirUV(P+dPx-uOB)-uvB,gyB=dirUV(P+dPy-uOB)-uvB;gxB.x-=floor(gxB.x+0.5);gyB.x-=floor(gyB.x+0.5);
+  float vA=visD(uGDA,uOA,P),vB=visD(uGDB,uOB,P);vis=max(vA,vB);
+  float qA=abs(normalize(uOA-P).y),qB=abs(normalize(uOB-P).y);qA*=qA;qB*=qB;
+  float b=uBlend,wA=(1.0-b)*vA*(qA*qA+0.003)+1e-6,wB=b*vB*(qB*qB+0.003)+1e-6;
+  return (pano(uGA,uMA,0.0,uvA,gxA,gyA)*wA+pano(uGB,uMB,0.0,uvB,gxB,gyB)*wB)/(wA+wB);
+}
+// On the coffee table's top, the bit right behind the book or the vase that neither photo saw: the table's own
+// colour from just round it, as the photos saw it (one flat colour there showed as a pale ragged patch by the book)
+vec3 fillTop(vec3 P,float b,vec2 gxA,vec2 gyA,vec2 gxB,vec2 gyB,vec3 dflt){
+  mat4 Z=mat4(1.0);vec3 H=vec3(0.0);
+  for(int i=0;i<8;i++){if(abs(float(i)-uFillZ)<0.5){Z=uZone[i];H=uZoneH[i];}}
+  vec3 acc=vec3(0.0);float aw=0.0;
+  for(int r=1;r<=3;r++){
+    float rad=0.015*float(r*(r+1));   // 3, 9, 18 cm
+    for(int k=0;k<8;k++){
+      float an=6.2832*(float(k)+0.37*float(r))/8.0;
+      vec3 Q=P+rad*vec3(cos(an),0.0,sin(an)),q=(Z*vec4(Q,1.0)).xyz;
+      if(abs(q.x)>H.x-0.05||abs(q.z)>H.z-0.05)continue;
+      float wr=1.0/(rad*rad),a=(1.05-b)*visM(uHA,uOA,Q,uNear),e=(b+0.05)*visM(uHB,uOB,Q,uNear);
+      if(a>0.01){acc+=a*wr*pano(uA,uMA,uHasMA,dirUV(Q-uOA),gxA,gyA);aw+=a*wr;}
+      if(e>0.01){acc+=e*wr*pano(uB,uMB,uHasMB,dirUV(Q-uOB),gxB,gyB);aw+=e*wr;}
+    }
+  }
+  return aw>0.0?acc/aw:dflt;
+}
 void main(){
-  vec3 d=normalize(vW-uCam);
+  vec3 d=normalize(vW-uCam),dPx=dFdx(vW),dPy=dFdy(vW);   // (taken before any discard)
+#if defined(DEPTH_SHEET)||defined(DEPTH_MESH)
+  if(inBench(vW))discard;
+#endif
+#ifdef DEPTH_SHEET
+  { // a gap that neither photo can see: fill it from what lies behind the edge in this spot's photo
+  #ifdef SELF_B
+    vec2 uv=dirUV(vBg-uOB),gx=dFdx(uv),gy=dFdy(uv);gx.x-=floor(gx.x+0.5);gy.x-=floor(gy.x+0.5);
+    gl_FragColor=vec4(pano(uB,uMB,uHasMB,uv,gx,gy),1.0);
+  #else
+    vec2 uv=dirUV(vBg-uOA),gx=dFdx(uv),gy=dFdy(uv);gx.x-=floor(gx.x+0.5);gy.x-=floor(gy.x+0.5);
+    gl_FragColor=vec4(pano(uA,uMA,uHasMA,uv,gx,gy),1.0);
+  #endif
+  }
+#elif defined(DEPTH_MODEL)
+  { // the bench, exact: each point coloured from the photo(s) that see it, faded just inside their own
+    // outline of it (where the photo's colour mixes in the floor behind)
+    vec3 P=vW;
+    vec2 uvA=dirUV(P-uOA),gxA=dFdx(uvA),gyA=dFdy(uvA);gxA.x-=floor(gxA.x+0.5);gyA.x-=floor(gyA.x+0.5);
+    vec2 uvB=dirUV(P-uOB),gxB=dFdx(uvB),gyB=dFdy(uvB);gxB.x-=floor(gxB.x+0.5);gyB.x-=floor(gyB.x+0.5);
+    float vA=uHasH>0.5?visM(uHA,uOA,P,uNear):visD(uDA,uOA,P),vB=uHasH>0.5?visM(uHB,uOB,P,uNear):visD(uDB,uOB,P);
+    if(uHasH>0.5&&uFg>0.5){vA*=fgE(uDA,uHA,uOA,P);vB*=fgE(uDB,uHB,uOB,P);}
+    vA*=clearE(uDA,uOA,P);vB*=clearE(uDB,uOB,P);   // right beside the outline of something in front (a chair's back): its edge's dark is in the colour
+    if(uFar>0.5&&P.y>0.4){vA*=farEdge(uOA,P);vB*=farEdge(uOB,P);}
+    vec3 cA=pano(uA,uMA,uHasMA,uvA,gxA,gyA),cB=pano(uB,uMB,uHasMB,uvB,gxB,gyB);
+    // lean a little toward the photo that looked at it more head-on (leather's sheen changes with the angle)
+    vec3 nn=normalize(cross(dFdx(P),dFdy(P)));
+    vec3 ns=uSmN>0.5&&dot(vNm,vNm)>1e-6?normalize(vNm):nn;   // flat facets would show as steps in the hand-over
+    float kA=abs(dot(ns,normalize(uOA-P))),kB=abs(dot(ns,normalize(uOB-P))),qA=kA+0.15,qB=kB+0.15;
+    // a photo that only grazed this bit (the inside of the sofa's arm, seen from behind it) says seen / not seen in
+    // stripes there, and its colour is smeared: hand over to the other photo smoothly well before that
+    if(uSmN>0.5){qA*=smoothstep(0.15,0.85,kA)+0.01;qB*=smoothstep(0.15,0.85,kB)+0.01;}
+    float b=uBlend,wA=(1.0-b)*vA*qA+1e-5*vA,wB=b*vB*qB+1e-5*vB;
+    vec3 fill=uFillZ>-0.5&&max(vA,vB)<0.3&&abs(nn.y)>0.85?fillTop(P,b,gxA,gyA,gxB,gyB,uBoxC):uBoxC;
+    vec3 c=wA+wB>0.0?(cA*wA+cB*wB)/(wA+wB):fill;
+    gl_FragColor=vec4(mix(fill,c,smoothstep(0.0,0.3,max(vA,vB))),1.0);
+    // dark metal (the window frames): a photo pixel brighter than that is the sofa or deck right beside it
+    if(uMaxL>0.0){float l=dot(gl_FragColor.rgb,vec3(0.2126,0.7152,0.0722));if(l>uMaxL)gl_FragColor.rgb*=uMaxL/l;}
+    if(uBoxDbg>0.5)gl_FragColor=vec4(vA,vB,0.0,1.0);
+  }
+#elif defined(DEPTH_BG)
+  { // what a step to the side uncovers behind the sofa, chairs, tables or canvases: the same room rendered
+    // without them (their shadows and reflections kept), looked up in both photos
+    vec3 P=vW;
+  #ifdef OWN_B
+    vec3 PA=P,PB=vSrc;
+  #else
+    vec3 PA=vSrc,PB=P;
+  #endif
+    vec2 uvA=dirUV(PA-uOA),gxA=dFdx(uvA),gyA=dFdy(uvA);gxA.x-=floor(gxA.x+0.5);gyA.x-=floor(gyA.x+0.5);
+    vec2 uvB=dirUV(PB-uOB),gxB=dFdx(uvB),gyB=dFdy(uvB);gxB.x-=floor(gxB.x+0.5);gyB.x-=floor(gyB.x+0.5);
+  #ifdef OWN_B
+    float vB=1.0,vA=visD(uGDA,uOA,P);
+  #else
+    float vA=1.0,vB=visD(uGDB,uOB,P);
+  #endif
+    float b=uBlend;
+    vec3 cA=pano(uGA,uMA,0.0,uvA,gxA,gyA),cB=pano(uGB,uMB,0.0,uvB,gxB,gyB);
+    // trust the photo that looked at this bit more head-on: one that only grazed it (a rug seen from across
+    // the room) has its edge and sheen smeared over it
+    vec3 nn=normalize(cross(dFdx(P),dFdy(P)));
+    float qA=abs(dot(nn,normalize(uOA-P))),qB=abs(dot(nn,normalize(uOB-P)));
+    qA*=qA;qB*=qB;float wA=(1.0-b)*vA*(qA*qA+0.003),wB=b*vB*(qB*qB+0.003);
+    // out on the deck, behind the glass: the same even hand-over as the photos themselves (each photo has the
+    // glass's sheen on it from its own angle; leaning to one of them showed as darker stripes where frames hid it)
+    if(P.x>4.52){wA=(1.0-b)*vA;wB=b*vB;}
+  #ifdef OWN_B
+    wB+=1e-4;
+  #else
+    wA+=1e-4;
+  #endif
+    gl_FragColor=vec4((cA*wA+cB*wB)/(wA+wB),1.0);
+  }
+#elif defined(DEPTH_MESH)
+  { // walking, on the real shape of the room: this point, looked up in both photos where each one sees it
+    vec3 P=vW;
+    vec3 Q=uHasH>0.5?P:vSrc;
+  #ifdef OWN_B
+    vec3 PA=P,PB=Q;if(uHasH>0.5&&ownKeep(uHB,uOB,P)<0.5)discard;
+  #else
+    vec3 PA=Q,PB=P;if(uHasH>0.5&&ownKeep(uHA,uOA,P)<0.5)discard;
+  #endif
+    vec2 uvA=dirUV(PA-uOA),gxA=dFdx(uvA),gyA=dFdy(uvA);gxA.x-=floor(gxA.x+0.5);gyA.x-=floor(gyA.x+0.5);
+    vec2 uvB=dirUV(PB-uOB),gxB=dFdx(uvB),gyB=dFdy(uvB);gxB.x-=floor(gxB.x+0.5);gyB.x-=floor(gyB.x+0.5);
+    // this surface belongs to one of the two photos, so that photo sees it; ask the other one
+    float b=uBlend;
+    // a bit of floor or wall (bare in both no-furniture renders, so not a curtain hem or a chair foot) that
+    // the other photo can't see (it is behind furniture there) is left to the no-furniture layer, which has it from both spots: one photo's view of the floor right beside an
+    // outline would otherwise show through wherever the other photo's furniture edge is a hair short.
+    // stray floating bits never draw. A point hidden right at an edge of the other photo: that photo's
+    // colour for it is only right when the camera looks along nearly the same line as that photo did
+  #ifdef OWN_B
+    float vB=1.0,vA=visC(uDA,uOA,P),kA=vA;if(vA>-1.5&&vA<-0.5)discard;
+    if(uHasG>0.5&&vA<0.5&&onMap(uGDA,uOA,P)>0.5&&onMap(uGDB,uOB,P)>0.5)discard;
+    if(uHasH>0.5&&(vA>-0.5||vA<-2.5))vA=visH(uHA,uOA,P);
+    else if(vA<-1.5)vA=smoothstep(.99939,.99999,dot(normalize(P-uCam),normalize(P-uOA)));
+    if(uHasH>0.5&&kA<-1.5)vA=max(vA,visE(uHA,uOA,P));
+    if(uHasZ>0.5)vA=max(vA,zAgree(uZA));
+  #else
+    float vA=1.0,vB=visC(uDB,uOB,P),kB=vB;if(vB>-1.5&&vB<-0.5)discard;
+    if(uHasG>0.5&&vB<0.5&&onMap(uGDB,uOB,P)>0.5&&onMap(uGDA,uOA,P)>0.5)discard;
+    if(uHasH>0.5&&(vB>-0.5||vB<-2.5))vB=visH(uHB,uOB,P);
+    else if(vB<-1.5)vB=smoothstep(.99939,.99999,dot(normalize(P-uCam),normalize(P-uOB)));
+    if(uHasH>0.5&&kB<-1.5)vB=max(vB,visE(uHB,uOB,P));
+    if(uHasZ>0.5)vB=max(vB,zAgree(uZB));
+  #endif
+    // a surface the other photo only grazed, or saw from behind (the far side of a sofa's back crest): fade
+    // that photo out by how edge-on it looked, so the hand-over follows the curve smoothly instead of the
+    // depth map's pixel steps
+    vec3 nn=normalize(cross(dFdx(P),dFdy(P)));nn*=sign(dot(nn,uCam-P));
+  #ifdef OWN_B
+    vA*=clearE(uDA,uOA,P)*smoothstep(0.02,0.28,dot(nn,normalize(uOA-P)));
+  #else
+    vB*=clearE(uDB,uOB,P)*smoothstep(0.02,0.28,dot(nn,normalize(uOB-P)));
+  #endif
+    vec3 cA=pano(uA,uMA,uHasMA,uvA,gxA,gyA),cB=pano(uB,uMB,uHasMB,uvB,gxB,gyB);
+    float wA=(1.0-b)*vA,wB=b*vB;
+    if(uHasH>0.5){wA*=fgE(uDA,uHA,uOA,P);wB*=fgE(uDB,uHB,uOB,P);}
+  #ifdef OWN_B
+    wB=wB*clearE(uDB,uOB,P);
+  #else
+    wA=wA*clearE(uDA,uOA,P);
+  #endif
+    // behind the window glass (the deck, the rail, the canopy): the glass's sheen on it differs a lot between two
+    // spots (seen at a slant it is much paler), so wherever a window frame or the sofa hides it from one photo, the
+    // hand-over jumped to the other's tone: pale and dark diagonal stripes across the deck. Take the hidden bit from
+    // the same spot rendered with frames and furniture see-through instead: same glass, same tone, even hand-over
+    if(uHasG>0.5&&P.x>4.52){
+      float mA=(1.0-b)*visD(uGDA,uOA,P),mB=b*visD(uGDB,uOB,P);
+    #ifdef OWN_B
+      mB=max(mB,wB);
+    #else
+      mA=max(mA,wA);
+    #endif
+      if(mA>wA+1e-4)cA=mix(pano(uGA,uMA,0.0,uvA,gxA,gyA),cA,wA/mA);
+      if(mB>wB+1e-4)cB=mix(pano(uGB,uMB,0.0,uvB,gxB,gyB),cB,wB/mB);
+      wA=max(wA,mA);wB=max(wB,mB);
+    }
+    // right beside a window frame or a chair leg in both photos (each one's colour there has the edge's own dark
+    // in it): bare floor, deck or wall there is left to the no-furniture layer, which has it clean from both spots
+    if(uHasG>0.5&&wA+wB<0.12&&onMap(uGDA,uOA,P)>0.5&&onMap(uGDB,uOB,P)>0.5)discard;
+  #ifdef OWN_B
+    wB+=1e-4;
+  #else
+    wA+=1e-4;
+  #endif
+    vec3 c=(cA*wA+cB*wB)/(wA+wB);
+    float tF=uHasG>0.5?nearFurn(P):0.0;
+    // just outside where the low-trust rule above hands over to the no-furniture layer: fade over to it (a hard
+    // cut left a thin bright line along each hand-over, the lit edge of a window frame in the photos)
+    float lowT=uHasG>0.5&&wA+wB<0.3&&onMap(uGDA,uOA,P)>0.5&&onMap(uGDB,uOB,P)>0.5?1.0-smoothstep(0.12,0.3,wA+wB):0.0;
+    tF=max(tF,lowT);
+    if(tF>0.0){float vg;vec3 g=bgAt(P,dPx,dPy,vg);c=mix(c,g,tF*smoothstep(0.0,0.3,vg));}
+    gl_FragColor=vec4(c,1.0);
+  }
+#else
   if(uMoving<0.5){ // standing on a spot: the untouched render
     vec2 uv=dirUV(d),gx=dFdx(uv),gy=dFdy(uv);gx.x-=floor(gx.x+0.5);gy.x-=floor(gy.x+0.5);
     gl_FragColor=vec4(boats(pano(uA,uMA,uHasMA,uv,gx,gy),uCam,d),1.0);
   }else{ // walking: find the real surface, look it up in both photos, trust the one that can see it
-    vec3 P=uCam+d*sceneT(uCam,d);
+    vec3 inv0=safeInv(d);float tS=min(shellT(uCam,d,inv0),vaseT(uCam,d)),tB=1e9;
+    for(int i=0;i<NBOX;i++)tB=min(tB,boxIn(uCam,inv0,BOX[2*i],BOX[2*i+1]));
+    vec3 P=uCam+d*min(tS,tB);
+    // a stand-in box (round a potted plant, a rail's foot) where neither photo has anything: the plant is drawn
+    // from the photos anyway; what is there is the view past it (not the photos' colours of empty air: a grey ghost)
+    if(tB<tS&&seesA(P)<0.5&&seesB(P)<0.5)P=uCam+d*tS;
     vec2 uvA=dirUV(P-uOA),gxA=dFdx(uvA),gyA=dFdy(uvA);gxA.x-=floor(gxA.x+0.5);gyA.x-=floor(gyA.x+0.5);
     vec2 uvB=dirUV(P-uOB),gxB=dFdx(uvB),gyB=dFdy(uvB);gxB.x-=floor(gxB.x+0.5);gyB.x-=floor(gyB.x+0.5);
-    float vA=sees(uOA,P),vB=sees(uOB,P),b=uBlend;
-    if(vA<0.5&&vB<0.5&&P.y<-30.0){ // harbour hidden from both photos behind a rail or a glass joint: borrow the water a little further out
+    vec2 uvF=dirUV(P-uOF),gxF=dFdx(uvF),gyF=dFdy(uvF);gxF.x-=floor(gxF.x+0.5);gyF.x-=floor(gyF.x+0.5);
+    // far out, through the windows: each photo's view of it is cut into strips by the window frames, a different
+    // set of strips for each spot (bands of one photo, then the other, then the far picture: blocks of different
+    // sheen): where a frame hid it from a photo, the same spot rendered with the frames see-through has it, with the
+    // same glass on it (a softer copy, only in those strips)
+    bool farG=uHasG>0.5&&(distance(P,uCam)>30.0||P.x>4.52);   // (or just outside: the canopy, the deck)
+    bool far=uHasD>0.5&&distance(P,uCam)>30.0;
+    float vA=far?farV(uDA,uOA,P):seesA(P),vB=far?farV(uDB,uOB,P):seesB(P),b=uBlend,gA=0.0,gB=0.0;
+    if(farG){gA=(far?farV(uGDA,uOA,P):visD(uGDA,uOA,P))*(1.0-vA);gB=(far?farV(uGDB,uOB,P):visD(uGDB,uOB,P))*(1.0-vB);vA+=gA;vB+=gB;}
+    // far out (harbour, island, hills, sky) and hidden from both photos by a window frame or a rail: the
+    // far-world picture (rendered with everything near see-through) has exactly that bit, no guessing
+    if(vA<0.5&&vB<0.5&&P.y<-30.0){ // harbour hidden from both photos behind a rail, a glass joint or the deck's edge: borrow the water a little
+      // further out (it has the same glass rail in front of it; the far picture has none)
       vec3 hz=normalize(vec3(P.x-uCam.x,0.0,P.z-uCam.z));
-      for(int s=1;s<=4;s++){
-        vec3 Q=P+hz*(9.0*float(s));
-        if(sees(uOB,Q)>0.5){uvB=dirUV(Q-uOB);vB=1.0;break;}
-        if(sees(uOA,Q)>0.5){uvA=dirUV(Q-uOA);vA=1.0;break;}
+      for(int s=1;s<=8;s++){
+        vec3 Q=P+hz*(3.0*float(s)*float(s));
+        if(seesB(Q)>0.5){uvB=dirUV(Q-uOB);vB=1.0;break;}
+        if(seesA(Q)>0.5){uvA=dirUV(Q-uOA);vA=1.0;break;}
+      }
+    }
+    bool useF=uHasF>0.5&&vA<0.5&&vB<0.5&&distance(P,uCam)>30.0;
+    if(!useF&&vA<0.5&&vB<0.5&&uHasD>0.5&&distance(P,uCam)>30.0){ // far view hidden from both photos by a window frame: take the view just beside it
+      vec3 sd=normalize(cross(d,vec3(0.0,1.0,0.0)));float L=distance(P,uCam);
+      for(int s=1;s<=12;s++){
+        float o=floor(float(s+1)*0.5)*0.006*(mod(float(s),2.0)<0.5?-1.0:1.0);
+        vec3 Q=uCam+normalize(d+sd*o)*L,Q2=uCam+normalize(d+sd*(o+sign(o)*0.007))*L; // one step clear of the frame's soft edge
+        if(seesB(Q)>0.5){uvB=dirUV((seesB(Q2)>0.5?Q2:Q)-uOB);vB=1.0;break;}
+        if(seesA(Q)>0.5){uvA=dirUV((seesA(Q2)>0.5?Q2:Q)-uOA);vA=1.0;break;}
       }
     }
     vec3 cA=pano(uA,uMA,uHasMA,uvA,gxA,gyA),cB=pano(uB,uMB,uHasMB,uvB,gxB,gyB);
+    if(gA>0.0)cA=mix(cA,pano(uGA,uMA,uHasMA,uvA,gxA,gyA),gA/vA);
+    if(gB>0.0)cB=mix(cB,pano(uGB,uMB,uHasMB,uvB,gxB,gyB),gB/vB);
     float wA=(1.0-b)*(vA+0.002),wB=b*(vB+0.002);
     if(vA<0.5&&vB>0.5)wB=max(wB,1.0);
     if(vB<0.5&&vA>0.5)wA=max(wA,1.0);
-    gl_FragColor=vec4(boats((cA*wA+cB*wB)/(wA+wB),uCam,d),1.0);
+    vec3 c=useF?pano(uF,uMF,uHasMF,uvF,gxF,gyF):(cA*wA+cB*wB)/(wA+wB);
+    // the harbour through the rail's glass: each photo sees it with that glass's sheen from its own spot (much paler
+    // from one than the other), and which photo sees which bit changes in blocks with every frame, curtain and post
+    // in the way. While walking, show the harbour itself as the far picture has it (no rail in it), faded in as the
+    // walk leaves a spot and out as it arrives (each spot's own photo, glass and all, when standing)
+    if(far&&uHasF>0.5){
+      float tg=1e9;
+      if(d.x>1e-4){float t=(8.64-uCam.x)/d.x;vec3 Q=uCam+d*t;if(t>0.0&&Q.y>0.115&&Q.y<1.1&&Q.z>-3.94&&Q.z<6.94)tg=t;}
+      if(abs(d.z)>1e-4){float t=((d.z>0.0?6.94:-3.94)-uCam.z)/d.z;vec3 Q=uCam+d*t;if(t>0.0&&Q.y>0.115&&Q.y<1.1&&Q.x>4.58&&Q.x<8.68)tg=min(tg,t);}
+      if(tg<distance(P,uCam)){float fW=smoothstep(0.0,0.3,b)*smoothstep(0.0,0.3,1.0-b);c=mix(c,pano(uF,uMF,uHasMF,uvF,gxF,gyF),fW);}
+    }
+    gl_FragColor=vec4(boats(c,uCam,d),1.0);
   }
+#endif
   #include <colorspace_fragment>
 }`;
-const panoMesh=new THREE.Mesh(new THREE.SphereGeometry(100,64,32),new THREE.ShaderMaterial({uniforms:U,vertexShader:PANO_VS,fragmentShader:PANO_FS,side:THREE.BackSide,depthTest:false,depthWrite:false}));
-panoMesh.renderOrder=-1;panoMesh.frustumCulled=false;scene.add(panoMesh);
+// drawn after the walking surfaces, only where none of them drew (the far view outside, or anything they miss):
+// the stencil skips every pixel they cover before this costly shader runs (a big saving on phones)
+const panoMesh=new THREE.Mesh(new THREE.SphereGeometry(100,64,32),new THREE.ShaderMaterial({uniforms:U,vertexShader:PANO_VS,fragmentShader:PANO_FS,side:THREE.BackSide,depthTest:false,depthWrite:false,
+  stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,stencilFail:THREE.KeepStencilOp,stencilZFail:THREE.KeepStencilOp,stencilZPass:THREE.KeepStencilOp}));
+panoMesh.renderOrder=1.5;panoMesh.frustumCulled=false;scene.add(panoMesh);
 
-function loadPano(n){return n.load??=tex(panoURL(n)).then(t=>{t.wrapS=THREE.RepeatWrapping;n.tex=t;
-  return new Promise(res=>loaderT.load(`pano/${n.id}_mask.png`,m=>{m.generateMipmaps=false;m.minFilter=THREE.LinearFilter;n.mask=m;res(n)},undefined,()=>{n.mask=null;res(n)}))})}
-function setSlot(s,n){U['u'+s].value=n.tex;U['uM'+s].value=n.mask||blank;U['uHasM'+s].value=n.mask?1:0;U['uO'+s].value.copy(n.o)}
+function loadPano(n){return n.load??=Promise.all([tex(panoURL(n)).then(t=>{t.wrapS=THREE.RepeatWrapping;n.tex=t;
+  return new Promise(res=>loaderT.load(`pano/${n.id}_mask.png`,m=>{m.generateMipmaps=false;m.minFilter=THREE.LinearFilter;n.mask=lean(m);res(n)},undefined,()=>{n.mask=null;res(n)}))}),
+  loadDepth(n)]).then(()=>n)}
+
+// ---- the real shape of the room, for walking ----
+// pano/<id>_depth.png: distance to the first surface in every direction from that spot, 1024 x 512,
+// 16 bits in red (high) + green (low), log scale 0.05..80 m, 65535 = far (sky, open harbour, hills).
+// While walking, each of the two spots becomes a 3D surface (its photo's own geometry); the camera
+// renders those surfaces from where it really is, so furniture, canvases and walls keep their true
+// shape and place, and every point takes its colour from the photo(s) that can actually see it.
+const MESH_STEP=1,MESH_FAR=25,MESH_JUMP=1.12;
+function readDepth(url){
+  return fetch(url).then(r=>{if(!r.ok)throw 0;return r.blob()})
+    .then(b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'}))
+    .then(bm=>{
+      const W=bm.width,H=bm.height,c=document.createElement('canvas');c.width=W;c.height=H;
+      const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0);const px=x.getImageData(0,0,W,H).data;bm.close?.();
+      // the blue channel is always 0: if the browser changed the colours, don't trust the map
+      for(let i=2;i<px.length;i+=4097*4)if(px[i]!==0)throw 0;
+      const D=new Float32Array(W*H),k=(4.382027+2.995732)/65534;
+      for(let i=0;i<W*H;i++){const code=px[4*i]*256+px[4*i+1];D[i]=code===65535?1e5:Math.exp(-2.995732+code*k)}
+      // blue = this pixel sits at an edge (the shader then never looks past it)
+      const [eh,ev]=depthEdges(D,W,H);
+      for(let r=0;r<H;r++)for(let c=0;c<W;c++){const i=r*W+c,l=r*W+(c+W-1)%W;px[4*i+2]=eh[i]||eh[l]||ev[i]||(r>0&&ev[i-W])?255:0;px[4*i+3]=0}
+      // alpha = an edge lies within 2 pixels (lets the shader skip its outline check everywhere else)
+      for(let r=0;r<H;r++)for(let c=0;c<W;c++)if(px[4*(r*W+c)+2])for(let dr=-2;dr<=2;dr++){const rr=r+dr;if(rr<0||rr>=H)continue;for(let dc=-2;dc<=2;dc++)px[4*(rr*W+(c+dc+W)%W)+3]=255}
+      const t=new THREE.DataTexture(px,W,H,THREE.RGBAFormat,THREE.UnsignedByteType);
+      t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;
+      return {W,H,D,edges:[eh,ev],tex:lean(t)};
+    });
+}
+// pano/<id>_dhi.png: the same distance map at full detail (2048 x 1024), kept as a 2-byte texture for the outlines
+function readFine(url){
+  return fetch(url).then(r=>{if(!r.ok)throw 0;return r.blob()})
+    .then(b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'}))
+    .then(bm=>{
+      const W=bm.width,H=bm.height,c=document.createElement('canvas');c.width=W;c.height=H;
+      const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0);const px=x.getImageData(0,0,W,H).data;bm.close?.();
+      for(let i=2;i<px.length;i+=4099*4)if(px[i]!==0)throw 0;
+      const rg=new Uint8Array(W*H*2);for(let i=0,j=0;i<W*H;i++,j+=4){rg[2*i]=px[j];rg[2*i+1]=px[j+1]}
+      const t=new THREE.DataTexture(rg,W,H,THREE.RGFormat,THREE.UnsignedByteType);
+      t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;t.unpackAlignment=2;t.needsUpdate=true;
+      return lean(t);
+    });
+}
+// pano/<id>_bg.jpg + _bgdepth.png: the same spot rendered without the loose furniture (optional)
+const bgURL=n=>`pano/${n.id}_bg${HD?'':'-m'}.jpg`;
+function loadDepth(n){
+  return Promise.all([
+    readDepth(`pano/${n.id}_depth.png`).then(r=>{n.dW=r.W;n.dH=r.H;n.dep=r.D;n.edges=r.edges;n.dtex=r.tex}).catch(()=>{n.dtex=null}),
+    readFine(`pano/${n.id}_dhi.png`).then(t=>{n.htex=t}).catch(()=>{n.htex=null}),
+    readDepth(`pano/${n.id}_bgdepth.png`).then(r=>{n.gdep=r.D;n.gedges=r.edges;n.gdtex=r.tex}).catch(()=>{n.gdtex=null}),
+    tex(bgURL(n)).then(t=>{t.wrapS=THREE.RepeatWrapping;n.gtex=t}).catch(()=>{n.gtex=null})]);
+}
+// true surfaces first (they mark the stencil), then the stretched gaps fill only what is still empty
+const surfMat=b=>new THREE.ShaderMaterial({uniforms:U,vertexShader:PANO_VS,fragmentShader:PANO_FS,defines:b?{DEPTH_MESH:1,OWN_B:1}:{DEPTH_MESH:1},side:THREE.DoubleSide,
+  stencilWrite:true,stencilRef:1,stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp});
+const surfA=surfMat(false),surfB=surfMat(true);
+const sheetMat=b=>new THREE.ShaderMaterial({uniforms:U,vertexShader:PANO_VS,fragmentShader:PANO_FS,defines:b?{DEPTH_SHEET:1,SELF_B:1}:{DEPTH_SHEET:1},side:THREE.DoubleSide,
+  stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,stencilZPass:THREE.ReplaceStencilOp});
+const sheetA=sheetMat(false),sheetB=sheetMat(true);
+const bgMat=b=>new THREE.ShaderMaterial({uniforms:U,vertexShader:PANO_VS,fragmentShader:PANO_FS,defines:b?{DEPTH_BG:1,OWN_B:1}:{DEPTH_BG:1},side:THREE.DoubleSide,
+  stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,stencilZPass:THREE.ReplaceStencilOp});
+const bgA=bgMat(false),bgB=bgMat(true);
+// near furniture as its exact shape (pano/models.txt: the binary as base64, from the same scene): bench leather + steel, the wrapped
+// canvases, the coffee table with vase and books, the sofa, the chair (each part named). Indexed, positions as uint16 over each part's box, three.js axes;
+// then the zones where the photos' own surfaces give way. Drawn only while walking
+const benchParts=[];
+function buildBench(buf){
+  const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x534c444d)return;
+  const ng=dv.getUint32(4,true),nz=dv.getUint32(8,true);let o=12;
+  // per part: colour where neither photo sees it, fade at its own outline (not for thin legs: all outline),
+  // how far in front a ray may end and still count as seeing it (a tuft or fold hiding the dip behind), far-edge fade
+  // (colours linear: as the photos show each part, a little on the shaded side)
+  const look={leather:[[0.008,0.0075,0.007],1,0.05,1],steel:[[0.22,0.23,0.24],0,0.03,0],kraft:[[0.305,0.178,0.065],1,0.03,0],table:[[0.40,0.36,0.30],1,0.03,0],
+    GlamVelvetSofa_fabric:[[0.045,0.032,0.023],0,0.05,0],GlamVelvetSofa_feet:[[0.10,0.09,0.08],0,0.03,0],GlamVelvetSofa_legs:[[0.10,0.09,0.08],0,0.03,0],
+    SheenChair_fabric:[[0.0012,0.045,0.061],1,0.04,0],SheenChair_metal:[[0.021,0.021,0.021],0,0.03,0],SheenChair_wood:[[0.021,0.017,0.013],0,0.03,0],
+    frame:[[0.012,0.0116,0.011],1,0.03,0,0.03]};   // the window frames too: walking close, the photos never saw their feet behind the sofa
+  for(let gi=0;gi<ng;gi++){
+    const name=new TextDecoder().decode(new Uint8Array(buf,o,32)).replace(/\0+$/,'');o+=32;
+    const [col,fg,near,far,maxL=0]=look[name]||[[0.5,0.5,0.5],0,0.03,0];
+    const nv=dv.getUint32(o,true),ni=dv.getUint32(o+4,true);o+=8;
+    const lo=[0,1,2].map(k=>dv.getFloat32(o+4*k,true)),sz=[0,1,2].map(k=>dv.getFloat32(o+12+4*k,true));o+=24;
+    const q=new Uint16Array(buf,o,nv*3);o+=nv*6+(nv%2?2:0);
+    const pos=new Float32Array(nv*3);for(let i=0;i<nv*3;i++)pos[i]=lo[i%3]+q[i]/65535*sz[i%3];
+    const idx=new Uint16Array(buf,o,ni).slice();o+=ni*2+(ni%2?2:0);
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1));
+    const smN=/fabric|leather/.test(name);if(smN)g.computeVertexNormals();
+    const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...U,uBoxC:{value:new THREE.Vector3(...col)},uBoxDbg:{value:0},uFillZ:{value:name==='table'?5:-1},uSmN:{value:smN?1:0},uFg:{value:fg},uNear:{value:near},uFar:{value:far},uMaxL:{value:maxL}},
+      vertexShader:PANO_VS,fragmentShader:PANO_FS,defines:{DEPTH_MODEL:1},stencilWrite:true,stencilRef:1,stencilFunc:THREE.AlwaysStencilFunc,stencilZPass:THREE.ReplaceStencilOp}));
+    if(name==='frame'){m.material.polygonOffset=true;m.material.polygonOffsetFactor=-1;m.material.polygonOffsetUnits=-2;}   // wins over the photos' own frame surfaces, a hair behind it
+    m.visible=false;m.frustumCulled=false;scene.add(m);benchParts.push(m);
+  }
+  for(let i=0;i<Math.min(nz,8);i++){
+    U.uZone.value[i].fromArray([...Array(16)].map((_,k)=>dv.getFloat32(o+4*k,true)));o+=64;
+    U.uZoneH.value[i].set(dv.getFloat32(o,true),dv.getFloat32(o+4,true),dv.getFloat32(o+8,true));o+=12;
+  }
+  U.uNZone.value=Math.min(nz,8);U.uHasBench.value=1;window.__bb=benchParts;
+  for(let i=3;i<Math.min(nz,6);i++)U.uZoneF.value[i]=1;   // sofa, chair, table: the floor right round and under them from the no-furniture layer
+}
+// where the depth really jumps from one thing to what is behind it. A leaning canvas a few cm off the wall
+// counts too: the step is much bigger than how fast the depth was changing on either side of it
+function depthEdges(D,W,H){
+  const z=new Float32Array(W*H);for(let i=0;i<W*H;i++)z[i]=1/Math.max(D[i],.05);
+  const Z=(r,c)=>z[(r<0?0:r>=H?H-1:r)*W+((c%W)+W)%W];
+  const J=(z0,z1,zm,zp)=>{const j=Math.abs(z1-z0),lo=Math.min(z0,z1);return j>lo*(MESH_JUMP-1)||j>2*Math.max(Math.abs(z0-zm),Math.abs(zp-z1))+.004*lo+.0004?1:0};
+  const eh=new Uint8Array(W*H),ev=new Uint8Array(W*H);
+  for(let r=0;r<H;r++)for(let c=0;c<W;c++){eh[r*W+c]=J(Z(r,c),Z(r,c+1),Z(r,c-1),Z(r,c+2));if(r<H-1)ev[r*W+c]=J(Z(r,c),Z(r+1,c),Z(r-1,c),Z(r+2,c))}
+  return [eh,ev];
+}
+function gridMesh(o,W,H,D,[eh,ev],withSheets,fine){
+  const st=1,gw=W,gh=H,cols=gw+1;
+  const pos=new Float32Array(cols*gh*3),dd=new Float32Array(cols*gh);
+  for(let r=0;r<gh;r++){
+    const R=r*st,th=Math.PI*(R+.5)/H,sy=Math.cos(th),sr=Math.sin(th);
+    for(let c=0;c<cols;c++){
+      const C=(c%gw)*st,ph=Math.PI/2+2*Math.PI*(1-(C+.5)/W),d=D[R*W+C],i=r*cols+c;
+      dd[i]=d;const e=Math.min(d,1e4);
+      pos[3*i]=o.x-Math.cos(ph)*sr*e;pos[3*i+1]=o.y+sy*e;pos[3*i+2]=o.z+Math.sin(ph)*sr*e;
+      if(o.x<4.5&&pos[3*i]>4.52&&pos[3*i+1]>3.3)dd[i]=1e5;
+    }
+  }
+  const idx=new Uint32Array(gw*(gh-1)*18+64),sid=withSheets?new Uint32Array(gw*(gh-1)*6):null;let m=0,ms=0;
+  const at=(r,c)=>r<0||r>=gh?-1:r*cols+((c%gw)+gw)%gw;
+  // 1: a true surface, 2: a jump between a near thing and what is behind it, 0: open view far out
+  const t1=(r,c)=>{const a=r*cols+c;return dd[a]>=MESH_FAR||dd[a+1]>=MESH_FAR||dd[a+cols]>=MESH_FAR?0:eh[r*gw+c]||ev[r*gw+c]?2:1};
+  const t2=(r,c)=>{const b=r*cols+c+1,cc=b+cols-1;return dd[b]>=MESH_FAR||dd[cc]>=MESH_FAR||dd[cc+1]>=MESH_FAR?0:eh[(r+1)*gw+c]||ev[r*gw+(c+1)%gw]?2:1};
+  // flat stretches (walls, floor, ceiling) down a column become one long quad: same surface, far fewer
+  // triangles. Down a column (not along a row) because a column of the photo is a straight line on any flat surface
+  const off=(q,nx,ny,nz,px,py,pz)=>Math.abs((pos[3*q]-px)*nx+(pos[3*q+1]-py)*ny+(pos[3*q+2]-pz)*nz);
+  const xp=[],xs=[],NV=cols*gh;
+  const mid=(n,f)=>{const ax=pos[3*n]-o.x,ay=pos[3*n+1]-o.y,az=pos[3*n+2]-o.z,bx=pos[3*f]-o.x,by=pos[3*f+1]-o.y,bz=pos[3*f+2]-o.z;
+    const la=Math.hypot(ax,ay,az)||1,lb=Math.hypot(bx,by,bz)||1,mx=ax/la+bx/lb,my=ay/la+by/lb,mz=az/la+bz/lb,l=Math.hypot(mx,my,mz)||1,d=Math.min(dd[n],1e4)/l;
+    xp.push(o.x+mx*d,o.y+my*d,o.z+mz*d);xs.push(n);return NV+xp.length/3-1};
+  const rim=(...v)=>{let lo=1e9,hi=0;for(const q of v){lo=Math.min(lo,dd[q]);hi=Math.max(hi,dd[q])}const zm=(1/lo+1/hi)/2;
+    const N=v.filter(q=>1/dd[q]>=zm),F=v.filter(q=>1/dd[q]<zm);
+    if(N.length===1){idx[m++]=N[0];idx[m++]=mid(N[0],F[0]);idx[m++]=mid(N[0],F[1])}
+    else{const m1=mid(N[0],F[0]),m2=mid(N[1],F[0]);idx[m++]=N[0];idx[m++]=N[1];idx[m++]=m2;idx[m++]=N[0];idx[m++]=m2;idx[m++]=m1}
+    // and the part on the farther thing's side, at its own distance: a crease in a tufted seat or a fold keeps
+    // its far side too (the no-furniture layer has nothing there but the floor). The fine outline test keeps
+    // this part clear of the object's blended edge pixels
+    if(!fine)return;
+    if(F.length===1){idx[m++]=F[0];idx[m++]=mid(F[0],N[0]);idx[m++]=mid(F[0],N[1])}
+    else if(Math.max(dd[F[0]],dd[F[1]])<Math.min(dd[F[0]],dd[F[1]])*MESH_JUMP){const m1=mid(F[0],N[0]),m2=mid(F[1],N[0]);idx[m++]=F[0];idx[m++]=F[1];idx[m++]=m2;idx[m++]=F[0];idx[m++]=m2;idx[m++]=m1}};
+  const flatRun=(c,r0,r1)=>{   // are cells r0..r1-1 of column c one flat surface?
+    for(let r=r0;r<r1;r++)if(t1(r,c)!==1||t2(r,c)!==1)return false;
+    // the plane through the block's four corners (its long sides fix it well; one cell's corners would not)
+    const a=r0*cols+c,b=a+1,C=r1*cols+c,D=C+1,P=q=>[pos[3*q],pos[3*q+1],pos[3*q+2]],[ax,ay,az]=P(a),[bx,by,bz]=P(b),[Cx,Cy,Cz]=P(C),[Dx,Dy,Dz]=P(D);
+    const vx=Cx-ax+Dx-bx,vy=Cy-ay+Dy-by,vz=Cz-az+Dz-bz,ux=bx+Dx-ax-Cx,uy=by+Dy-ay-Cy,uz=bz+Dz-az-Cz;
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+    const px=(ax+bx+Cx+Dx)/4,py=(ay+by+Cy+Dy)/4,pz=(az+bz+Cz+Dz)/4;
+    for(let r=r0;r<=r1;r++){const l2=r*cols+c,r2=l2+1;if(off(l2,nx,ny,nz,px,py,pz)>.0005+.0002*dd[l2]||off(r2,nx,ny,nz,px,py,pz)>.0005+.0002*dd[r2])return false}
+    return true;
+  };
+  // blocks of 64 rows, split in halves down to 8 until each part is flat (or stays as single cells)
+  const pieces=[],need=new Uint8Array(cols*gh);   // need: a corner some triangle needs on that column line
+  const mark=(r,c)=>{need[r*cols+c]=1;need[r*cols+c+1]=1};
+  const split=(c,r0,r1,K)=>{
+    if(r1-r0>=2&&flatRun(c,r0,r1)){pieces.push(c,r0,r1);mark(r0,c);mark(r1,c);return}
+    if(K>8){const h=r0+K/2;if(h<r1){split(c,r0,h,K/2);split(c,h,r1,K/2)}else split(c,r0,r1,K/2);return}
+    for(let r=r0;r<=r1;r++)mark(r,c);
+    for(let r=r0;r<r1;r++){
+      const a=r*cols+c,b=a+1,cc=a+cols,dq=cc+1,k1=t1(r,c),k2=t2(r,c);
+      if(k1===1){idx[m++]=a;idx[m++]=cc;idx[m++]=b}else if(k1===2){rims.push(a,cc,b);if(sid){sid[ms++]=a;sid[ms++]=cc;sid[ms++]=b}}
+      if(k2===1){idx[m++]=b;idx[m++]=cc;idx[m++]=dq}else if(k2===2){rims.push(b,cc,dq);if(sid){sid[ms++]=b;sid[ms++]=cc;sid[ms++]=dq}}
+    }
+  };
+  const rims=[];
+  for(let c=0;c<gw;c++)for(let r0=0;r0<gh-1;r0+=64)split(c,r0,Math.min(r0+64,gh-1),64);
+  for(let r=0;r<gh;r++){const q=r*cols;if(need[q]||need[q+gw])need[q]=need[q+gw]=1}   // the seam: line 0 is line gw
+  // each flat block: its left and right sides go through every corner either neighbour uses there, so no corner
+  // ever sits on another triangle's edge (that leaves hairline gaps: tiny white pin-dots on the sofa or chair)
+  for(let j=0;j<pieces.length;j+=3){const c=pieces[j],r0=pieces[j+1],r1=pieces[j+2],L=[],R=[];
+    for(let r=r0;r<=r1;r++){if(need[r*cols+c])L.push(r);if(need[r*cols+c+1])R.push(r)}
+    let i=0,k=0;
+    while(i<L.length-1||k<R.length-1){
+      if(k>=R.length-1||(i<L.length-1&&L[i+1]<=R[k+1])){idx[m++]=L[i]*cols+c;idx[m++]=L[i+1]*cols+c;idx[m++]=R[k]*cols+c+1;i++}
+      else{idx[m++]=L[i]*cols+c;idx[m++]=R[k+1]*cols+c+1;idx[m++]=R[k]*cols+c+1;k++}
+    }
+  }
+  // a small step (a seat's top turning down into its side, a crease): with the full-detail map the surface simply
+  // goes on across it; the fine outline test still opens it where the photo shows a real gap (a canvas off the wall)
+  for(let j=0;j<rims.length;j+=3){const a=rims[j],b=rims[j+1],c=rims[j+2],lo=Math.min(dd[a],dd[b],dd[c]),hi=Math.max(dd[a],dd[b],dd[c]);
+    if(fine&&hi<lo*1.06){idx[m++]=a;idx[m++]=b;idx[m++]=c}else rim(a,b,c)}
+  // keep only the corners the surface uses (less memory on phones)
+  const used=new Int32Array(NV+xp.length/3).fill(-1);let nv=0;const ix=idx.slice(0,m);
+  for(let i=0;i<m;i++){const q=ix[i];if(used[q]<0){used[q]=nv++}ix[i]=used[q]}
+  const cp=new Float32Array(nv*3),cs=new Float32Array(nv*3);
+  for(let q=0;q<used.length;q++){const u=used[q];if(u>=0){const src=q<NV?pos:xp,j=q<NV?3*q:3*(q-NV),k=3*(q<NV?q:xs[q-NV]);
+    cp[3*u]=src[j];cp[3*u+1]=src[j+1];cp[3*u+2]=src[j+2];cs[3*u]=pos[k];cs[3*u+1]=pos[k+1];cs[3*u+2]=pos[k+2]}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(cp,3));g.setAttribute('src',new THREE.BufferAttribute(cs,3));g.setIndex(new THREE.BufferAttribute(nv<65536?new Uint16Array(ix):ix,1));
+  // each stretched triangle: its corners on the near thing take the colour from one step past the
+  // far corner (away from the edge), so the gap shows the floor or wall behind, not a smear of the object
+  const sp=new Float32Array(ms*3),sb=new Float32Array(ms*3);
+  for(let t=0;t<ms&&sid;t+=3){
+    const v=[sid[t],sid[t+1],sid[t+2]];let far=v[0];for(const q of v)if(dd[q]>dd[far])far=q;
+    const fr=far/cols|0,fc=far%cols;let near=v[0];for(const q of v)if(dd[q]<dd[near])near=q;
+    const nr=near/cols|0,nc=near%cols,q2=at(fr+Math.sign(fr-nr),fc+Math.sign(fc-nc)),bgi=q2>=0&&dd[q2]>dd[far]*.9&&dd[q2]<dd[far]*1.2?q2:far;
+    const zm=(1/dd[far]+1/dd[near])/2;
+    for(let j=0;j<3;j++){const q=v[j],o=3*(t+j),src=1/dd[q]<zm?q:bgi;
+      sp[o]=pos[3*q];sp[o+1]=pos[3*q+1];sp[o+2]=pos[3*q+2];sb[o]=pos[3*src];sb[o+1]=pos[3*src+1];sb[o+2]=pos[3*src+2]}
+  }
+  let gs=null;if(withSheets){gs=new THREE.BufferGeometry();gs.setAttribute('position',new THREE.BufferAttribute(sp,3));gs.setAttribute('bg',new THREE.BufferAttribute(sb,3))}
+  return {g,gs,tris:[m/3,ms/3,nv]};
+}
+function buildDepthMesh(n){
+  if(n.mesh!==undefined||!n.dep)return;
+  const r=gridMesh(n.o,n.dW,n.dH,n.dep,n.edges,true,!!n.htex);
+  const mesh=new THREE.Mesh(leanG(r.g),surfA),sheet=new THREE.Mesh(leanG(r.gs),sheetA),add=o=>{o.frustumCulled=false;o.visible=false;scene.add(o)};
+  add(mesh);add(sheet);mesh.renderOrder=0;sheet.renderOrder=1;n.mesh=mesh;n.sheet=sheet;n.tris=r.tris;
+  // the room without its loose furniture, drawn only where neither photo's surface covers the screen
+  if(n.gdep&&n.gtex&&n.gdtex){const q=gridMesh(n.o,n.dW,n.dH,n.gdep,n.gedges,false);n.bgm=new THREE.Mesh(leanG(q.g),bgA);add(n.bgm);n.bgm.renderOrder=.5;n.tris.push(q.tris[0])}
+  n.dep=n.edges=n.gdep=n.gedges=null;
+}
+const slotNode={A:null,B:null};
+function setSlot(s,n){U['u'+s].value=n.tex;U['uM'+s].value=n.mask||blank;U['uHasM'+s].value=n.mask?1:0;U['uO'+s].value.copy(n.o);
+  U['uD'+s].value=n.dtex||blank;U['uG'+s].value=n.gtex||blank;U['uGD'+s].value=n.gdtex||blank;U['uH'+s].value=n.htex||blank;slotNode[s]=n;U.uHasD.value=slotNode.A?.dtex&&(!slotNode.B||slotNode.B.dtex)?1:0;
+  U.uHasH.value=slotNode.A?.htex&&(!slotNode.B||slotNode.B.htex)?1:0;
+  const hasG=q=>q&&q.gtex&&q.gdtex;U.uHasG.value=hasG(slotNode.A)&&(!slotNode.B||hasG(slotNode.B))?1:0;if(n.htex)U.uHSize.value.set(n.htex.image.width,n.htex.image.height);
+  if(n.dtex)U.uDSize.value.set(n.dW,n.dH);buildDepthMesh(n)}
+// While walking: each spot's own surface, alone, into a depth image the size of the screen. A point of one
+// surface asks the other's image whether that photo has a surface at the same place (see zAgree).
+const zMat=new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide}),zRT=[null,null],zSize=new THREE.Vector2();
+function zPasses(){
+  const a=slotNode.A,b=slotNode.B,on=U.uMoving.value>0.5&&a?.mesh?.visible&&b?.mesh?.visible;
+  U.uHasZ.value=on?1:0;if(!on)return;
+  R.getDrawingBufferSize(zSize);U.uZRes.value.copy(zSize);
+  const w=Math.max(1,Math.round(zSize.x)),h=Math.max(1,Math.round(zSize.y));
+  for(let i=0;i<2;i++){
+    if(!zRT[i]||zRT[i].width!==w||zRT[i].height!==h){zRT[i]?.dispose();
+      zRT[i]=new THREE.WebGLRenderTarget(w,h,{depthBuffer:true,stencilBuffer:false,depthTexture:new THREE.DepthTexture(w,h,THREE.UnsignedIntType)});
+      zRT[i].depthTexture.minFilter=zRT[i].depthTexture.magFilter=THREE.NearestFilter}
+    cam.layers.set(i+1);scene.overrideMaterial=zMat;R.setRenderTarget(zRT[i]);R.clear(true,true,false);R.render(scene,cam)}
+  cam.layers.set(0);scene.overrideMaterial=null;R.setRenderTarget(null);
+  U.uZA.value=zRT[0].depthTexture;U.uZB.value=zRT[1].depthTexture;
+}
+function showWalkMeshes(on){
+  const a=slotNode.A,b=slotNode.B,use=on&&U.uHasD.value>0.5&&a?.mesh&&b?.mesh;for(const m of benchParts)m.visible=!!use;
+  for(const n of ALLN)if(n.mesh){const v=!!use&&(n===a||n===b);n.mesh.visible=n.sheet.visible=v;if(n.bgm)n.bgm.visible=v;
+    if(v){const B=n===b,lead=B===U.uBlend.value>.5;   // gaps: the nearer spot's fill goes first
+      // edge fill only from the nearer spot: the farther one's would stretch across the room as a fan
+      n.sheet.visible=lead;n.sheet.material=B?sheetB:sheetA;n.mesh.material=B?surfB:surfA;n.mesh.layers.set(0);n.mesh.layers.enable(B?2:1);
+      if(n.bgm){n.bgm.material=B?bgB:bgA;n.bgm.renderOrder=lead?.5:.6}}}
+}
 
 // gulls: now and then a few cross the sky far outside. Each is a tiny flapping silhouette that only
 // shows where the current photo sees open sky (mask G), so it never passes in front of hills or walls.
@@ -590,10 +1302,10 @@ function loadBoats(){return Promise.all([tex('img/boat-motor.webp'),tex('img/boa
 
 // paintings: crisp true-colour canvases in their real place on the walls; wrapped canvases: tap targets
 const arts=[],picks=[];
-for(const n of NODES)n.o=b2t([n.at[0],n.at[1],EYE]);
+for(const n of ALLN)n.o=b2t([n.at[0],n.at[1],EYE]);
 function placeArt(){
   for(const [k,a] of Object.entries(ART)){
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(a.w,a.h),new THREE.MeshBasicMaterial({map:artTex[k],transparent:true,toneMapped:false}));
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(a.w,a.h),new THREE.MeshBasicMaterial({map:artTex[k],transparent:true,toneMapped:false,depthTest:false}));
     m.position.copy(b2t(a.pos));m.rotation.y=a.ry;m.renderOrder=2;m.userData={art:k};scene.add(m);arts.push(m);picks.push(m);
   }
   for(const w of WRAPS){const h=new THREE.Mesh(new THREE.BoxGeometry(.95,1.25,.2),new THREE.MeshBasicMaterial({visible:false}));h.position.copy(b2t(w));h.userData={art:'wip'};scene.add(h);picks.push(h)}
@@ -621,7 +1333,45 @@ const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-
 function tween(ms,fn,e=ease){return new Promise(r=>{const t0=performance.now();const s=()=>{const k=Math.min(1,(performance.now()-t0)/ms);fn(e(k));k<1?requestAnimationFrame(s):r()};s()})}
 const wrapA=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 
-function settle(n){setSlot('A',n);U.uBlend.value=0;camPos.copy(n.o);cur=n;artVis(n.noArt?0:1);showMarkers(n)}
+// the way between two spots. In and out of the terrace you go through the open glass by the window spot,
+// never straight over the sofa and coffee table
+// furniture on the floor plan (Blender x0,x1,y0,y1, metres): a walk that would pass over one of them swings
+// round it instead (bench, sofa, coffee table, chair, credenza, wrapped canvases), like a visitor would
+const OBST=[[-1.15,.35,-1.19,-.61,.8],[3.33,4.32,-3.84,-1.66],[2.31,2.93,-3.33,-2.17],[2.05,3.05,-4.88,-4.02],[-1.5,.9,2.56,2.98],[-.05,2.95,-5.96,-5.75]];
+function detour(a,b,kl){
+  if(a.noArt||b.noArt)return [0,0];          // the terrace walk goes straight through the open door
+  const ax=a.at[0],ay=a.at[1],dx=b.at[0]-ax,dy=b.at[1]-ay,L=Math.hypot(dx,dy);if(L<.01)return [0,0];
+  const ux=dx/L,uy=dy/L,nx=-uy,ny=ux;let ox=0,oy=0;
+  for(const [x0,x1,y0,y1,c=.5] of OBST){   // c: how wide a berth (the low bench a wider one: seen from right above, it is all blur)
+    const cs=[[x0,y0],[x1,y0],[x0,y1],[x1,y1]],e=cs.map(([x,y])=>(x-ax)*nx+(y-ay)*ny),t=cs.map(([x,y])=>((x-ax)*ux+(y-ay)*uy)/L);
+    const emin=Math.min(...e),emax=Math.max(...e),t0=Math.min(...t)-c/L,t1=Math.max(...t)+c/L;
+    if(emin>c||emax<-c||t1<0||t0>1)continue;
+    const off=emax+c<c-emin?emax+c:emin-c;     // round whichever side is shorter
+    const w=sstep(0,Math.max(t0,.12),kl)*(1-sstep(Math.min(t1,.88),1,kl));
+    ox+=off*nx*w;oy+=off*ny*w;
+  }
+  return [ox,-oy];                            // three.js x, z
+}
+// terrace <-> room: through the door photo, and on through the window spot to anywhere further in
+// entrance <-> window: through the hidden halfway photo
+function legsFor(a,b){const w=NODES[4],t=NODES[5],e=NODES[0];let L;
+  if(a===t)L=b===w?[t,DOOR,w]:[t,DOOR,w,b];else if(b===t)L=a===w?[w,DOOR,t]:[a,w,DOOR,t];else L=[a,b];
+  const M=[L[0]];for(let i=1;i<L.length;i++){const p=L[i-1],q=L[i];if((p===e&&q===w)||(p===w&&q===e))M.push(MID);M.push(q)}
+  return M}
+// put the camera k (0..1) of the way along: position, which two photos blend, and where it looks.
+// Facing the way you walk; at a spot on the way it turns toward the next stretch, and on the last
+// stretch toward the view you arrive at
+function pathPose(L,k,toYaw,toP){
+  const seg=[];let tot=0;for(let i=0;i<L.length-1;i++){const d=L[i].o.distanceTo(L[i+1].o);seg.push(d);tot+=d}
+  let s=k*tot,i=0;while(i<seg.length-1&&s>seg[i]){s-=seg[i];i++}
+  const kl=Math.min(1,s/seg[i]),a=L[i],b=L[i+1],last=i===seg.length-1;
+  if(slotNode.A!==a)setSlot('A',a);if(slotNode.B!==b)setSlot('B',b);
+  camPos.lerpVectors(a.o,b.o,kl);{const [ox,oz]=detour(a,b,kl);camPos.x+=ox;camPos.z+=oz}const bl=sstep(.2,.8,kl);U.uBlend.value=bl;artVis((a.noArt?0:1)*(1-bl)+(b.noArt?0:1)*bl);
+  const dir=yawTo(a,b.at);
+  if(last){const kt=sstep(.5,1,kl);yaw=dir+wrapA(toYaw-dir)*kt;pitch=-.06+(toP+.06)*kt}
+  else{yaw=dir+wrapA(yawTo(b,L[i+2].at)-dir)*sstep(.6,1,kl);pitch=-.06}
+}
+function settle(n){setSlot('A',n);slotNode.B=null;U.uBlend.value=0;camPos.copy(n.o);cur=n;artVis(n.noArt?0:1);showMarkers(n)}
 async function go(n,{instant=false,face=null}={}){
   if(busy||n===cur)return;busy=true;card(null);
   const toYaw=face??yawTo(n,n.look);
@@ -630,17 +1380,14 @@ async function go(n,{instant=false,face=null}={}){
   else{
     const from=cur;showMarkers(null);
     // turn toward where we're walking
-    const dir=yawTo(from,n.at),y0=yaw,dy=wrapA(dir-y0),p0=pitch,f0=fov;
+    const L=legsFor(from,n);for(const q of L)await loadPano(q);
+    const dir=yawTo(from,L[1].at),y0=yaw,dy=wrapA(dir-y0),p0=pitch,f0=fov;
     await tween(Math.min(1200,Math.abs(dy)*700+250),k=>{yaw=y0+dy*k;pitch=p0+(-.06-p0)*k;fov=f0+(70-f0)*k});
     // walk there: the camera moves through the room while the next photo takes over,
     // and we turn toward the view on arrival during the last steps
-    setSlot('B',n);
-    const a0=from.noArt?0:1,a1=n.noArt?0:1,dist=from.o.distanceTo(n.o),yA=yaw,dB=wrapA(toYaw-yA);
-    await tween(Math.min(7500,1600+dist*950),k=>{
-      camPos.lerpVectors(from.o,n.o,k);
-      const b=sstep(.2,.8,k);U.uBlend.value=b;artVis(a0+(a1-a0)*b);
-      const kt=sstep(.5,1,k);yaw=yA+dB*kt;pitch=-.06+((n.p??-.05)+.06)*kt;
-    });
+    setSlot('B',L[1]);
+    let dist=0;for(let i=0;i<L.length-1;i++)dist+=L[i].o.distanceTo(L[i+1].o);
+    await tween(Math.min(8500,1600+dist*950),k=>pathPose(L,k,toYaw,n.p??-.05));
     settle(n);
     if(Math.abs(wrapA(toYaw-yaw))>.01){const y1=yaw,d1=wrapA(toYaw-y1);await tween(800,k=>yaw=y1+d1*k)}
   }
@@ -714,7 +1461,7 @@ function frame(){requestAnimationFrame(frame);if(!cur)return;
   if(lift>.001)cam.setViewOffset(innerWidth,innerHeight,0,lift*innerHeight,innerWidth,innerHeight);else cam.clearViewOffset();
   cam.position.copy(camPos);cam.rotation.set(pitch+.035*io,yaw+.15*io,0);cam.updateMatrixWorld();cam.updateProjectionMatrix();
   {const now=performance.now();stepBirds(now,Math.min(.05,(now-lastT)/1000));lastT=now;stepBoats(now)}
-  panoMesh.position.copy(camPos);U.uCam.value.copy(camPos);U.uMoving.value=(camPos.distanceToSquared(U.uOA.value)>1e-8||U.uBlend.value>.0005)?1:0;U.uTime.value=performance.now()/1000%3600;R.render(scene,cam)}
+  panoMesh.position.copy(camPos);U.uCam.value.copy(camPos);U.uMoving.value=(camPos.distanceToSquared(U.uOA.value)>1e-8||U.uBlend.value>.0005)?1:0;showWalkMeshes(U.uMoving.value>0.5&&!!slotNode.B);U.uTime.value=performance.now()/1000%3600;zPasses();R.render(scene,cam)}
 
 // load: everything first, behind the loader, so the gallery opens fully ready and never stalls
 (async()=>{
@@ -729,13 +1476,17 @@ function frame(){requestAnimationFrame(frame);if(!cur)return;
   const pMoney=job(1,()=>tex(ART.money.img)),pGifts=job(1,()=>tex(ART.gifts.img));
   const pFirst=job(3,()=>loadPano(first).catch(e=>{first.load=null;throw e}));
   job(1,loadBoats);
-  for(const n of NODES.slice(1))job(2,()=>loadPano(n).catch(e=>{n.load=null;throw e}));
+  job(1,()=>tex('pano/far.jpg').then(t=>{t.wrapS=THREE.RepeatWrapping;U.uF.value=t;U.uHasF.value=1;
+    loaderT.load('pano/far_mask.png',m=>{m.generateMipmaps=false;m.minFilter=THREE.LinearFilter;U.uMF.value=m;U.uHasMF.value=1})}).catch(()=>{}));
+  for(const n of ALLN.slice(1))job(2,()=>loadPano(n).catch(e=>{n.load=null;throw e}));
+  job(1,()=>fetch('pano/models.txt').then(r=>{if(!r.ok)throw new Error('models');return r.text()}).then(t=>{const b=atob(t.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);buildBench(u.buffer)}).catch(()=>{}));
   try{artTex.money=await pMoney;artTex.gifts=await pGifts;await pFirst}catch(e){GL.fail();return}
   await Promise.all(jobs);
   placeArt();
   await go(first,{instant:true});frame();
   // send every picture to the graphics card now (one per frame), so walking later never hitches
-  const all=[artTex.money,artTex.gifts,U.uBT0.value,U.uBT1.value,...NODES.flatMap(n=>[n.tex,n.mask])].filter(t=>t&&t.isTexture);
+  for(const n of ALLN){buildDepthMesh(n);await nextFrame()}
+  const all=[artTex.money,artTex.gifts,U.uBT0.value,U.uBT1.value,U.uF.value,...ALLN.flatMap(n=>[n.tex,n.mask,n.dtex,n.htex,n.gtex,n.gdtex])].filter(t=>t&&t.isTexture);
   const tw=performance.now();for(const t of all){try{R.initTexture(t)}catch(e){}if(performance.now()-tw<2500)await nextFrame()}
   try{await timed(R.compileAsync(scene,cam),4000)}catch(e){}
   GL.set(.96);
@@ -753,6 +1504,7 @@ setInterval(()=>{if(window.__ready&&!window.__noAuto&&!touring&&!busy&&!cardEl.c
 window.__go=i=>{busy=false;cur=null;return go(NODES[i],{instant:true})};
 window.__look=(y,p)=>{yaw=y;pitch=p};
 // test hook: freeze part-way along a walk from spot i to spot j (k 0..1)
+window.__path=(i,j,k)=>{const a=NODES[i],b=NODES[j];pathPose(legsFor(a,b),k,yawTo(b,b.look),b.p??-.05);showMarkers(null)};
 window.__pose=(i,j,k)=>{const a=NODES[i],b=NODES[j];setSlot('A',a);setSlot('B',b);camPos.lerpVectors(a.o,b.o,k);
   const s=sstep(.2,.8,k);U.uBlend.value=s;artVis((a.noArt?0:1)*(1-s)+(b.noArt?0:1)*s);showMarkers(null);yaw=yawTo(a,b.at);pitch=-.06};
 }
